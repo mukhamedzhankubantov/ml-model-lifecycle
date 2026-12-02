@@ -2,12 +2,16 @@ package com.mlops.modellifecycle.handler;
 
 import com.mlops.modellifecycle.domain.DuplicateModel;
 import com.mlops.modellifecycle.domain.ModelNotFound;
+import com.mlops.modellifecycle.domain.PolicyViolation;
+import com.mlops.modellifecycle.domain.UsernameTaken;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -22,7 +26,6 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
-    static final String CORRELATION_HEADER = "X-Correlation-Id";
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> validation(MethodArgumentNotValidException ex, HttpServletRequest request) {
@@ -46,14 +49,35 @@ public class ApiExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, "VALIDATION", "body must be JSON", request);
     }
 
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> badLogin(AuthenticationException ex, HttpServletRequest request) {
+        log.warn("login failed");
+        return error(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "bad username or password", request);
+    }
+
     @ExceptionHandler(ModelNotFound.class)
     public ResponseEntity<ApiError> notFound(ModelNotFound ex, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), request);
     }
 
+    @ExceptionHandler(PolicyViolation.class)
+    public ResponseEntity<ApiError> policyViolation(PolicyViolation ex, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, "POLICY_VIOLATION", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> forbidden(AccessDeniedException ex, HttpServletRequest request) {
+        return error(HttpStatus.FORBIDDEN, "FORBIDDEN", "not allowed for your role", request);
+    }
+
     @ExceptionHandler(DuplicateModel.class)
     public ResponseEntity<ApiError> duplicate(DuplicateModel ex, HttpServletRequest request) {
         return error(HttpStatus.CONFLICT, "DUPLICATE", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(UsernameTaken.class)
+    public ResponseEntity<ApiError> usernameTaken(UsernameTaken ex, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, "USERNAME_TAKEN", "username is already taken", request);
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
@@ -80,7 +104,6 @@ public class ApiExceptionHandler {
     }
 
     private String correlationId(HttpServletRequest request) {
-        String header = request.getHeader(CORRELATION_HEADER);
-        return (header == null || header.isBlank()) ? UUID.randomUUID().toString() : header.trim();
+        return CorrelationIds.resolve(request);
     }
 }

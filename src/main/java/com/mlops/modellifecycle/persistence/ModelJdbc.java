@@ -54,6 +54,11 @@ public class ModelJdbc {
         return rows.stream().findFirst();
     }
 
+    public boolean updateStatus(ModelId id, ModelStatus from, ModelStatus to) {
+        return jdbc.update("UPDATE ml_model SET status = ? WHERE id = ? AND status = ?",
+                to.name(), id.getValue(), from.name()) == 1;
+    }
+
     static ModelStatus toStatus(String text) {
         try {
             return ModelStatus.valueOf(text);
