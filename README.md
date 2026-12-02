@@ -156,3 +156,47 @@ Log lines carry ids and statuses only: no model name, no password, no `Bearer` t
 
 The two signals this service ships are **logs** and **metrics**. Metrics are in-process: the `RestClient.Builder` is the one Spring Boot observes.
 They are not public: `exposure.include` is `health,info`, and `GET /actuator/metrics`, `/actuator/env`, `/actuator/beans` and `/actuator/heapdump` are **404** (with or without a token). `/actuator/info` stays closed behind the security chain. `GET /actuator/health` is 200 without a token.
+
+### Docker image
+
+`Dockerfile` has a build stage (Maven, Temurin 21) and a run stage (`eclipse-temurin:21-jre-jammy`, one jar, user `app`, no Maven, no source, no password).
+`.dockerignore` keeps `target`, `.git`, `.idea`, `.env` and `*.md` out of the build. `server.port` is `${PORT:8080}`.
+
+PostgreSQL runs on the host with the classroom database. Inside the container `localhost` is the container, so the URL uses `host.docker.internal`.
+The schema is applied by `db/schema.sql` at start (`IF NOT EXISTS`), so the host database needs only the `css` user.
+
+```powershell
+docker build -t ml-model-lifecycle:local .
+
+docker run --rm -p 8080:8080 `
+  -e SPRING_PROFILES_ACTIVE=prod `
+  -e CSS_DB_URL=jdbc:postgresql://host.docker.internal:5432/css `
+  -e CSS_DB_USER=css `
+  -e CSS_DB_PASSWORD=css `
+  -e CSS_ADMIN_USER=admin `
+  -e CSS_ADMIN_PASSWORD=<admin password> `
+  -e CSS_JWT_SECRET=<32+ characters> `
+  -e CSS_DOWNSTREAM_URL=http://host.docker.internal:9090 `
+  ml-model-lifecycle:local
+```
+
+The prod profile has no defaults for these variables, so a missing `CSS_JWT_SECRET` stops the boot. The secret value is not in this file or in git.
+
+Proof on the laptop (localhost only, no public URL):
+
+```text
+GET http://localhost:8080/actuator/health   -> 200 {"status":"UP"}
+GET http://localhost:8080/actuator/env      -> 404
+GET http://localhost:8080/actuator/heapdump -> 404
+```
+
+### CI
+
+`.github/workflows/ci.yml` runs `mvn -B -ntp verify` on every push and pull request against `postgres:16` with Temurin 21. It has no deploy job.
+The `dev` profile points at `localhost`, user `css`, password `css`; that password exists only on the runner.
+
+Green run of `verify`: https://github.com/mukhamedzhankubantov/ml-model-lifecycle/actions/runs/46844195697
+
+### Freeze
+
+`CHANGELOG.md` lists Rating 2. From now until the defense only bug fixes, the README, the diagram and the CHANGELOG change. No new endpoint, table, role or service.
