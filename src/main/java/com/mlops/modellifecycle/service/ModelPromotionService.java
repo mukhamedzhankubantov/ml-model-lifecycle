@@ -30,6 +30,10 @@ public class ModelPromotionService {
     public ModelItem promote(ModelId id, String actor, double accuracy) {
         ModelItem item = models.findById(id).orElseThrow(() -> new ModelNotFound(id));
 
+        if (item.status() == ModelStatus.PRODUCTION) {
+            return item;
+        }
+
         policyAndRegistry.changeModelStatus(id, item.status(), ModelStatus.PRODUCTION, accuracy);
 
         if (!models.updateStatus(id, item.status(), ModelStatus.PRODUCTION)) {

@@ -1,5 +1,7 @@
 package com.mlops.modellifecycle.handler;
 
+import com.mlops.modellifecycle.domain.DownstreamRejected;
+import com.mlops.modellifecycle.domain.DownstreamUnavailable;
 import com.mlops.modellifecycle.domain.DuplicateModel;
 import com.mlops.modellifecycle.domain.ModelNotFound;
 import com.mlops.modellifecycle.domain.PolicyViolation;
@@ -63,6 +65,22 @@ public class ApiExceptionHandler {
     @ExceptionHandler(PolicyViolation.class)
     public ResponseEntity<ApiError> policyViolation(PolicyViolation ex, HttpServletRequest request) {
         return error(HttpStatus.CONFLICT, "POLICY_VIOLATION", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(DownstreamUnavailable.class)
+    public ResponseEntity<ApiError> downstreamUnavailable(DownstreamUnavailable ex, HttpServletRequest request) {
+        String correlationId = correlationId(request);
+        log.warn("correlationId={} downstream unavailable: {}", correlationId, ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ApiError("DOWNSTREAM", "downstream unavailable", correlationId));
+    }
+
+    @ExceptionHandler(DownstreamRejected.class)
+    public ResponseEntity<ApiError> downstreamRejected(DownstreamRejected ex, HttpServletRequest request) {
+        String correlationId = correlationId(request);
+        log.warn("correlationId={} downstream rejected: {}", correlationId, ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(new ApiError("DOWNSTREAM_REJECTED", "downstream rejected the request", correlationId));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

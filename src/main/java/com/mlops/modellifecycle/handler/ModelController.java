@@ -110,6 +110,10 @@ public class ModelController {
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "409", description = "POLICY_VIOLATION: the policy forbids this move; the model is unchanged",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "422", description = "DOWNSTREAM_REJECTED: the registry refused the publish request (4xx); the model is unchanged",
+            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "503", description = "DOWNSTREAM: the registry timed out, returned 429 or 5xx; the model is unchanged",
+            content = @Content(schema = @Schema(implementation = ApiError.class)))
     public ModelResponse promote(@PathVariable UUID id,
                                  @Valid @RequestBody PromoteRequest request,
                                  Authentication authentication) {
