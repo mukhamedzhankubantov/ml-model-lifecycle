@@ -29,11 +29,11 @@ class MeControllerTest {
     @Test
     void returnsNameAndAuthoritiesFromTheToken() throws Exception {
         mvc.perform(get("/api/me")
-                        .with(jwt().jwt(j -> j.subject("lead"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.LEAD))))
+                        .with(jwt().jwt(j -> j.subject("admin"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.ADMIN))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("lead"))
-                .andExpect(jsonPath("$.authorities[0]").value("ROLE_ML_LEAD"))
+                .andExpect(jsonPath("$.username").value("admin"))
+                .andExpect(jsonPath("$.authorities[0]").value("ROLE_ADMIN"))
                 .andExpect(jsonPath("$.authorities.length()").value(1));
     }
 
@@ -48,9 +48,9 @@ class MeControllerTest {
     @Test
     void usernameInTheQueryStringIsIgnored() throws Exception {
         mvc.perform(get("/api/me").param("username", "mallory")
-                        .with(jwt().jwt(j -> j.subject("scientist"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.SCIENTIST))))
+                        .with(jwt().jwt(j -> j.subject("user"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.USER))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("scientist"));
+                .andExpect(jsonPath("$.username").value("user"));
     }
 }

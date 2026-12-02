@@ -25,14 +25,14 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/styles.css", "/app.js").permitAll()
                         .requestMatchers(HttpMethod.GET, "/img/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/v1/models/*/promote").hasRole(Roles.LEAD)
-                        .requestMatchers("/api/v1/**").hasAnyRole(Roles.SCIENTIST, Roles.LEAD)
-                        .requestMatchers("/api/me").hasAnyRole(Roles.SCIENTIST, Roles.LEAD)
+                        .requestMatchers("/api/v1/models/*/promote").hasRole(Roles.ADMIN)
+                        .requestMatchers("/api/v1/**").hasAnyRole(Roles.USER, Roles.ADMIN)
+                        .requestMatchers("/api/me").hasAnyRole(Roles.USER, Roles.ADMIN)
                         .anyRequest().denyAll())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(errors)

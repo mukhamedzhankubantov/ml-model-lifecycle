@@ -96,7 +96,7 @@ public class ModelController {
     }
 
     @PostMapping("/{id}/promote")
-    @Operation(summary = "Promote a model to PRODUCTION (ML_LEAD only)",
+    @Operation(summary = "Promote a model to PRODUCTION (ADMIN only)",
             security = @SecurityRequirement(name = OpenApiConfig.BEARER))
     @ApiResponse(responseCode = "200", description = "Promoted; the body carries the new status",
             content = @Content(schema = @Schema(implementation = ModelResponse.class)))
@@ -104,7 +104,7 @@ public class ModelController {
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "401", description = "UNAUTHENTICATED: no token, or the token is bad or expired",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
-    @ApiResponse(responseCode = "403", description = "FORBIDDEN: the token's role is not ML_LEAD; the model is unchanged",
+    @ApiResponse(responseCode = "403", description = "FORBIDDEN: the token's role is not ADMIN; the model is unchanged",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "404", description = "NOT_FOUND: no model with this UUID",
             content = @Content(schema = @Schema(implementation = ApiError.class)))

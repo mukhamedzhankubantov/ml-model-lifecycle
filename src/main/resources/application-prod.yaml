@@ -5,6 +5,9 @@ spring:
     password: ${CSS_DB_PASSWORD}
 
 app:
+  admin:
+    username: ${CSS_ADMIN_USER}
+    password: ${CSS_ADMIN_PASSWORD}
   downstream:
     base-url: ${CSS_DOWNSTREAM_URL}
     timeout: 5s

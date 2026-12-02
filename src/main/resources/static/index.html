@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-  <meta name="description" content="Register, evaluate and promote machine-learning models. Only a lead sends a model to production.">
+  <meta name="description" content="Register, evaluate and promote machine-learning models. Only the admin sends a model to production.">
   <title>ML Model Lifecycle</title>
   <link rel="icon" type="image/svg+xml" href="img/logo.svg">
   <link rel="stylesheet" href="styles.css">
@@ -33,12 +33,16 @@
           <div class="hero-copy">
             <p class="eyebrow">Model registry</p>
             <h1>Ship models with confidence.</h1>
-            <p class="lead">Register a model, evaluate it, and promote it to production. Only a lead can make the final call.</p>
+            <p class="lead">Register a model, evaluate it, and promote it to production. Only the admin can make the final call.</p>
             <img class="hero-art" src="img/hero.svg" alt="A model moving from draft to evaluated to production" width="620" height="380">
           </div>
 
           <section class="card signin" id="signin" aria-labelledby="signin-h">
-            <h2 id="signin-h">Sign in</h2>
+            <div class="tabs" role="tablist" aria-label="Account">
+              <button type="button" class="tab active" role="tab" id="tab-login" data-tab="login" aria-selected="true">Sign in</button>
+              <button type="button" class="tab" role="tab" id="tab-register" data-tab="register" aria-selected="false">Create account</button>
+            </div>
+            <h2 id="signin-h" class="sr-only">Account</h2>
             <form id="login-form" novalidate>
               <label for="username">Username</label>
               <input id="username" name="username" type="text" autocomplete="username" spellcheck="false">
@@ -47,19 +51,24 @@
               <button type="submit" class="btn block" id="login-btn">Sign in</button>
             </form>
 
+            <form id="register-form" novalidate hidden>
+              <label for="reg-username">Username</label>
+              <input id="reg-username" name="username" type="text" autocomplete="username" spellcheck="false">
+              <p class="hint">3-32 letters, digits, dot, underscore or dash.</p>
+              <label for="reg-password">Password</label>
+              <input id="reg-password" name="password" type="password" autocomplete="new-password">
+              <p class="hint">8-72 characters. New accounts are always users.</p>
+              <button type="submit" class="btn block" id="register-btn">Create account</button>
+            </form>
+
             <div id="login-alert" class="alert" role="alert" hidden></div>
 
             <div class="demo">
               <p class="demo-title">Demo accounts <span class="tag">dev only</span></p>
-              <button type="button" class="demo-row" data-fill="scientist">
-                <img src="img/scientist.svg" alt="" width="36" height="36">
-                <span class="demo-name"><strong>scientist</strong> <span class="muted">scientist-dev</span></span>
-                <span class="pill junior">DATA_SCIENTIST</span>
-              </button>
-              <button type="button" class="demo-row" data-fill="lead">
+              <button type="button" class="demo-row" data-fill="admin">
                 <img src="img/lead.svg" alt="" width="36" height="36">
-                <span class="demo-name"><strong>lead</strong> <span class="muted">lead-dev</span></span>
-                <span class="pill senior">ML_LEAD</span>
+                <span class="demo-name"><strong>admin</strong> <span class="muted">admin-dev</span></span>
+                <span class="pill senior">ADMIN</span>
               </button>
             </div>
 
@@ -88,7 +97,7 @@
             <li class="step">
               <img src="img/production.svg" alt="" width="96" height="96">
               <h3>Promote</h3>
-              <p>A lead promotes models that reach 80% accuracy.</p>
+              <p>The admin promotes models that reach 80% accuracy.</p>
               <span class="badge production">PRODUCTION</span>
             </li>
           </ol>
@@ -98,12 +107,12 @@
       <section class="section alt" id="roles" aria-labelledby="roles-h">
         <div class="wrap">
           <h2 id="roles-h">Two roles</h2>
-          <p class="section-sub">Everyone can build. One role can release.</p>
+          <p class="section-sub">Everyone who registers is a user. There is exactly one admin.</p>
           <div class="roles">
             <article class="role">
               <img src="img/scientist.svg" alt="" width="84" height="84">
               <div>
-                <h3>Data Scientist <span class="pill junior">DATA_SCIENTIST</span></h3>
+                <h3>User <span class="pill junior">USER</span></h3>
                 <ul class="ticks">
                   <li>Register models</li>
                   <li>Evaluate drafts</li>
@@ -115,7 +124,7 @@
             <article class="role">
               <img src="img/lead.svg" alt="" width="84" height="84">
               <div>
-                <h3>ML Lead <span class="pill senior">ML_LEAD</span></h3>
+                <h3>Admin <span class="pill senior">ADMIN</span></h3>
                 <ul class="ticks">
                   <li>Register models</li>
                   <li>Evaluate drafts</li>

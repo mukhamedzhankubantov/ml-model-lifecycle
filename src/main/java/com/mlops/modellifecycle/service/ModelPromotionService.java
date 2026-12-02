@@ -25,7 +25,7 @@ public class ModelPromotionService {
         this.policyAndRegistry = policyAndRegistry;
     }
 
-    @PreAuthorize("hasRole('" + Roles.LEAD + "')")
+    @PreAuthorize("hasRole('" + Roles.ADMIN + "')")
     @Transactional
     public ModelItem promote(ModelId id, String actor, double accuracy) {
         ModelItem item = models.findById(id).orElseThrow(() -> new ModelNotFound(id));

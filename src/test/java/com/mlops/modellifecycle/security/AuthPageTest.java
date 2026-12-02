@@ -30,13 +30,15 @@ class AuthPageTest {
     }
 
     @Test
-    void indexHasTheProductRolesAndDevUsers() throws Exception {
+    void indexHasTheProductRolesRegistrationAndDevAdmin() throws Exception {
         mvc.perform(get("/index.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("ML Model Lifecycle")))
-                .andExpect(content().string(containsString("DATA_SCIENTIST")))
-                .andExpect(content().string(containsString("ML_LEAD")))
-                .andExpect(content().string(containsString("scientist-dev")))
+                .andExpect(content().string(containsString("USER")))
+                .andExpect(content().string(containsString("ADMIN")))
+                .andExpect(content().string(containsString("admin-dev")))
+                .andExpect(content().string(containsString("register-form")))
+                .andExpect(content().string(not(containsString("scientist-dev"))))
                 .andExpect(content().string(containsString("dev only")))
                 .andExpect(content().string(containsString("type=\"password\"")))
                 .andExpect(content().string(not(containsString("Please sign in"))));
@@ -74,6 +76,7 @@ class AuthPageTest {
                 () -> org.junit.jupiter.api.Assertions.assertFalse(js.contains("innerHTML"), "innerHTML"),
                 () -> org.junit.jupiter.api.Assertions.assertFalse(js.contains("location.hash"), "token in URL"),
                 () -> org.junit.jupiter.api.Assertions.assertTrue(js.contains("/api/v1/auth/login")),
+                () -> org.junit.jupiter.api.Assertions.assertTrue(js.contains("/api/v1/auth/register")),
                 () -> org.junit.jupiter.api.Assertions.assertTrue(js.contains("X-Correlation-Id")),
                 () -> org.junit.jupiter.api.Assertions.assertTrue(js.contains("Bearer ")));
     }

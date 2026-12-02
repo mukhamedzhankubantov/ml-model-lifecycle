@@ -58,14 +58,14 @@ class SecurityRulesTest {
     @MockitoBean
     JwtDecoder jwtDecoder;
 
-    private static RequestPostProcessor junior() {
-        return jwt().jwt(j -> j.subject("scientist"))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.SCIENTIST));
+    private static RequestPostProcessor ordinaryUser() {
+        return jwt().jwt(j -> j.subject("user"))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.USER));
     }
 
-    private static RequestPostProcessor senior() {
-        return jwt().jwt(j -> j.subject("lead"))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.LEAD));
+    private static RequestPostProcessor admin() {
+        return jwt().jwt(j -> j.subject("admin"))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.ADMIN));
     }
 
     private static String promotePath() {
@@ -133,7 +133,7 @@ class SecurityRulesTest {
     @Test
     void juniorOnPromoteIs403AndServiceIsNotCalled() throws Exception {
         mvc.perform(post(promotePath())
-                        .with(junior())
+                        .with(ordinaryUser())
                         .header("X-Correlation-Id", "trace-403")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accuracy\":0.91}"))
@@ -148,9 +148,9 @@ class SecurityRulesTest {
     @Test
     void juniorCannotPromoteByPuttingARoleInTheBody() throws Exception {
         mvc.perform(post(promotePath())
-                        .with(junior())
+                        .with(ordinaryUser())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accuracy\":0.91,\"role\":\"ML_LEAD\",\"actor\":\"lead\"}"))
+                        .content("{\"accuracy\":0.91,\"role\":\"ADMIN\",\"actor\":\"admin\"}"))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(promotion);
@@ -164,13 +164,13 @@ class SecurityRulesTest {
                         ModelStatus.PRODUCTION, "Churn model"));
 
         mvc.perform(post(MODELS + "/" + uuid + "/promote")
-                        .with(senior())
+                        .with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accuracy\":0.91}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PRODUCTION"));
 
-        verify(promotion).promote(new ModelId(uuid), "lead", 0.91);
+        verify(promotion).promote(new ModelId(uuid), "admin", 0.91);
     }
 
     @Test
@@ -188,7 +188,7 @@ class SecurityRulesTest {
                 .thenReturn(new ModelItem(new ModelId(uuid), new ModelKey("ML-17"),
                         ModelStatus.EVALUATED, "Churn model"));
 
-        mvc.perform(post(MODELS + "/" + uuid + "/evaluate").with(junior()))
+        mvc.perform(post(MODELS + "/" + uuid + "/evaluate").with(ordinaryUser()))
                 .andExpect(status().isOk());
     }
 
@@ -200,7 +200,7 @@ class SecurityRulesTest {
                         ModelStatus.DRAFT, "Churn model"));
 
         mvc.perform(post(MODELS)
-                        .with(junior())
+                        .with(ordinaryUser())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"businessKey\":\"ML-17\",\"name\":\"Churn model\"}"))
                 .andExpect(status().isCreated());
@@ -213,20 +213,20 @@ class SecurityRulesTest {
                 .thenReturn(new ModelItem(new ModelId(uuid), new ModelKey("ML-17"),
                         ModelStatus.DRAFT, "Churn model"));
 
-        mvc.perform(get(MODELS + "/" + uuid).with(senior()))
+        mvc.perform(get(MODELS + "/" + uuid).with(admin()))
                 .andExpect(status().isOk());
     }
 
     @Test
     void meReturnsTheUsernameFromTheToken() throws Exception {
-        mvc.perform(get("/api/me").with(junior()))
+        mvc.perform(get("/api/me").with(ordinaryUser()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("scientist"));
+                .andExpect(jsonPath("$.username").value("user"));
     }
 
     @Test
     void unknownUrlWithATokenIs403() throws Exception {
-        mvc.perform(get("/admin").with(senior()))
+        mvc.perform(get("/admin").with(admin()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }

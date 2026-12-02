@@ -44,14 +44,14 @@ class AuthControllerTest {
     @Test
     void rightPasswordReturnsBearerTokenWithoutAnyToken() throws Exception {
         when(authenticationManager.authenticate(any())).thenReturn(
-                UsernamePasswordAuthenticationToken.authenticated("lead", null,
-                        AuthorityUtils.createAuthorityList("ROLE_" + Roles.LEAD)));
+                UsernamePasswordAuthenticationToken.authenticated("admin", null,
+                        AuthorityUtils.createAuthorityList("ROLE_" + Roles.ADMIN)));
         when(tokenService.issue(any())).thenReturn("signed.jwt.value");
         when(tokenService.expiresInSeconds()).thenReturn(900L);
 
         mvc.perform(post(LOGIN)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"lead\",\"password\":\"lead-dev\"}"))
+                        .content("{\"username\":\"admin\",\"password\":\"admin-dev\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("signed.jwt.value"))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
@@ -66,7 +66,7 @@ class AuthControllerTest {
         mvc.perform(post(LOGIN)
                         .header("X-Correlation-Id", "login-1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"lead\",\"password\":\"nope\"}"))
+                        .content("{\"username\":\"admin\",\"password\":\"nope\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
                 .andExpect(jsonPath("$.message").value("bad username or password"))
@@ -77,7 +77,7 @@ class AuthControllerTest {
     void blankPasswordReturns400AndManagerIsNotCalled() throws Exception {
         mvc.perform(post(LOGIN)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"lead\",\"password\":\"  \"}"))
+                        .content("{\"username\":\"admin\",\"password\":\"  \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION"))
                 .andExpect(jsonPath("$.message").value("password must not be blank"));

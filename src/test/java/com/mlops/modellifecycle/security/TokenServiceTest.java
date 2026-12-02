@@ -36,18 +36,18 @@ class TokenServiceTest {
 
     @Test
     void issuedTokenCanBeDecoded() {
-        Jwt jwt = decoder.decode(tokenFor("lead", Roles.LEAD));
+        Jwt jwt = decoder.decode(tokenFor("admin", Roles.ADMIN));
 
-        assertEquals("lead", jwt.getSubject());
+        assertEquals("admin", jwt.getSubject());
         assertEquals(ISSUER, jwt.getClaimAsString("iss"));
-        assertEquals(List.of(Roles.LEAD), jwt.getClaimAsStringList("roles"));
+        assertEquals(List.of(Roles.ADMIN), jwt.getClaimAsStringList("roles"));
         assertTrue(jwt.getExpiresAt().isAfter(Instant.now()));
         assertEquals("HS256", jwt.getHeaders().get("alg"));
     }
 
     @Test
     void lifetimeIsFifteenMinutes() {
-        Jwt jwt = decoder.decode(tokenFor("scientist", Roles.SCIENTIST));
+        Jwt jwt = decoder.decode(tokenFor("user", Roles.USER));
 
         assertEquals(Duration.ofMinutes(15), Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt()));
         assertEquals(900, tokens.expiresInSeconds());
@@ -55,7 +55,7 @@ class TokenServiceTest {
 
     @Test
     void payloadHasOnlyTheExpectedClaimsAndNoPassword() {
-        Jwt jwt = decoder.decode(tokenFor("scientist", Roles.SCIENTIST));
+        Jwt jwt = decoder.decode(tokenFor("user", Roles.USER));
 
         assertEquals(java.util.Set.of("iss", "sub", "iat", "exp", "roles"), jwt.getClaims().keySet());
         assertFalse(jwt.getClaims().toString().contains("password"));
@@ -64,9 +64,9 @@ class TokenServiceTest {
     @Test
     void factorAuthoritiesAreNotCopiedIntoRoles() {
         String token = tokens.issue(UsernamePasswordAuthenticationToken.authenticated(
-                "lead", null, AuthorityUtils.createAuthorityList("FACTOR_PASSWORD", "ROLE_" + Roles.LEAD)));
+                "admin", null, AuthorityUtils.createAuthorityList("FACTOR_PASSWORD", "ROLE_" + Roles.ADMIN)));
 
-        assertEquals(List.of(Roles.LEAD), decoder.decode(token).getClaimAsStringList("roles"));
+        assertEquals(List.of(Roles.ADMIN), decoder.decode(token).getClaimAsStringList("roles"));
     }
 
     @Test
@@ -74,7 +74,7 @@ class TokenServiceTest {
         JwtProperties other = new JwtProperties("another-secret-0123456789-abcdefghijk", ISSUER, Duration.ofMinutes(15));
         String forged = new TokenService(config.jwtEncoder(other), other)
                 .issue(UsernamePasswordAuthenticationToken.authenticated(
-                        "lead", null, AuthorityUtils.createAuthorityList("ROLE_" + Roles.LEAD)));
+                        "admin", null, AuthorityUtils.createAuthorityList("ROLE_" + Roles.ADMIN)));
 
         assertThrows(BadJwtException.class, () -> decoder.decode(forged));
     }
@@ -84,7 +84,7 @@ class TokenServiceTest {
         JwtProperties other = new JwtProperties(SECRET, "helpdesk", Duration.ofMinutes(15));
         String foreign = new TokenService(config.jwtEncoder(other), other)
                 .issue(UsernamePasswordAuthenticationToken.authenticated(
-                        "lead", null, AuthorityUtils.createAuthorityList("ROLE_" + Roles.LEAD)));
+                        "admin", null, AuthorityUtils.createAuthorityList("ROLE_" + Roles.ADMIN)));
 
         assertThrows(BadJwtException.class, () -> decoder.decode(foreign));
     }

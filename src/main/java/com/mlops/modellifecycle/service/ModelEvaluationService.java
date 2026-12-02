@@ -25,7 +25,7 @@ public class ModelEvaluationService {
         this.policyAndRegistry = policyAndRegistry;
     }
 
-    @PreAuthorize("hasAnyRole('" + Roles.SCIENTIST + "','" + Roles.LEAD + "')")
+    @PreAuthorize("hasAnyRole('" + Roles.USER + "','" + Roles.ADMIN + "')")
     @Transactional
     public ModelItem evaluate(ModelId id, String actor) {
         ModelItem item = models.findById(id).orElseThrow(() -> new ModelNotFound(id));

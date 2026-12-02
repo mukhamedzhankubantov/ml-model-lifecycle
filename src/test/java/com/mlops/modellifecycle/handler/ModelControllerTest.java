@@ -61,14 +61,14 @@ class ModelControllerTest {
     @MockitoBean
     JwtDecoder jwtDecoder;
 
-    private static RequestPostProcessor lead() {
-        return jwt().jwt(j -> j.subject("lead"))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.LEAD));
+    private static RequestPostProcessor admin() {
+        return jwt().jwt(j -> j.subject("admin"))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.ADMIN));
     }
 
-    private static RequestPostProcessor scientist() {
-        return jwt().jwt(j -> j.subject("scientist"))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.SCIENTIST));
+    private static RequestPostProcessor user() {
+        return jwt().jwt(j -> j.subject("user"))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.USER));
     }
 
     @Test
@@ -89,7 +89,7 @@ class ModelControllerTest {
                         ModelStatus.DRAFT, "Churn model"));
 
         mvc.perform(post(BASE)
-                        .with(scientist())
+                        .with(user())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"businessKey\":\"ML-17\",\"name\":\"Churn model\"}"))
                 .andExpect(status().isCreated())
@@ -103,7 +103,7 @@ class ModelControllerTest {
     @Test
     void blankNameReturns400AndServiceIsNotCalled() throws Exception {
         mvc.perform(post(BASE)
-                        .with(scientist())
+                        .with(user())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"businessKey\":\"ML-17\",\"name\":\"   \"}"))
                 .andExpect(status().isBadRequest())
@@ -118,7 +118,7 @@ class ModelControllerTest {
         UUID uuid = UUID.randomUUID();
         when(service.get(any(ModelId.class))).thenThrow(new ModelNotFound(new ModelId(uuid)));
 
-        mvc.perform(get(BASE + "/" + uuid).with(scientist()))
+        mvc.perform(get(BASE + "/" + uuid).with(user()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
@@ -129,7 +129,7 @@ class ModelControllerTest {
                 .thenThrow(new DuplicateModel("ML-17"));
 
         mvc.perform(post(BASE)
-                        .with(scientist())
+                        .with(user())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"businessKey\":\"ML-17\",\"name\":\"Churn again\"}"))
                 .andExpect(status().isConflict())
@@ -138,7 +138,7 @@ class ModelControllerTest {
 
     @Test
     void businessKeyInPathReturns400() throws Exception {
-        mvc.perform(get(BASE + "/ML-17").with(scientist()))
+        mvc.perform(get(BASE + "/ML-17").with(user()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION"))
                 .andExpect(jsonPath("$.message").value("id must be a UUID"));
@@ -154,13 +154,13 @@ class ModelControllerTest {
                         ModelStatus.PRODUCTION, "Churn model"));
 
         mvc.perform(post(BASE + "/" + uuid + "/promote")
-                        .with(lead())
+                        .with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accuracy\":0.91,\"actor\":\"mallory\",\"role\":\"ML_LEAD\"}"))
+                        .content("{\"accuracy\":0.91,\"actor\":\"mallory\",\"role\":\"ADMIN\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PRODUCTION"));
 
-        verify(promotion).promote(new ModelId(uuid), "lead", 0.91);
+        verify(promotion).promote(new ModelId(uuid), "admin", 0.91);
     }
 
     @Test
@@ -170,11 +170,11 @@ class ModelControllerTest {
                 .thenReturn(new ModelItem(new ModelId(uuid), new ModelKey("ML-17"),
                         ModelStatus.EVALUATED, "Churn model"));
 
-        mvc.perform(post(BASE + "/" + uuid + "/evaluate").with(scientist()))
+        mvc.perform(post(BASE + "/" + uuid + "/evaluate").with(user()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("EVALUATED"));
 
-        verify(evaluation).evaluate(new ModelId(uuid), "scientist");
+        verify(evaluation).evaluate(new ModelId(uuid), "user");
     }
 
     @Test
@@ -182,7 +182,7 @@ class ModelControllerTest {
         when(evaluation.evaluate(any(ModelId.class), any(String.class)))
                 .thenThrow(new PolicyViolation("Only a DRAFT model can be evaluated, this one is PRODUCTION!"));
 
-        mvc.perform(post(BASE + "/" + UUID.randomUUID() + "/evaluate").with(scientist()))
+        mvc.perform(post(BASE + "/" + UUID.randomUUID() + "/evaluate").with(user()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("POLICY_VIOLATION"));
     }
@@ -194,7 +194,7 @@ class ModelControllerTest {
                 .thenThrow(new PolicyViolation("The DRAFT model must first pass through the EVALUATED stage!"));
 
         mvc.perform(post(BASE + "/" + uuid + "/promote")
-                        .with(lead())
+                        .with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accuracy\":0.91}"))
                 .andExpect(status().isConflict())
@@ -204,7 +204,7 @@ class ModelControllerTest {
     @Test
     void promoteWithoutAccuracyReturns400AndServiceIsNotCalled() throws Exception {
         mvc.perform(post(BASE + "/" + UUID.randomUUID() + "/promote")
-                        .with(lead())
+                        .with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -217,7 +217,7 @@ class ModelControllerTest {
     @Test
     void correlationIdFromRequestComesBackOn400() throws Exception {
         mvc.perform(post(BASE)
-                        .with(scientist())
+                        .with(user())
                         .header("X-Correlation-Id", "abc-123")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"businessKey\":\"ML-17\",\"name\":\"\"}"))

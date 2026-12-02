@@ -7,7 +7,7 @@
   const activity = [];
   const MAX_ACTIVITY = 8;
 
-  const DEV_PASSWORDS = { scientist: 'scientist-dev', lead: 'lead-dev' };
+  const DEV_PASSWORDS = { admin: 'admin-dev' };
   const STATUS_TEXT = {
     0: 'No response', 200: 'OK', 201: 'Created', 400: 'Bad Request', 401: 'Unauthorized',
     403: 'Forbidden', 404: 'Not Found', 409: 'Conflict', 415: 'Unsupported Media Type',
@@ -135,8 +135,10 @@
           h('span', 'mono', 'correlationId ' + r.data.correlationId));
       } else if (r.data && r.data.status) {
         body.append(badge(r.data.status), h('span', '', r.data.name + ' · ' + r.data.businessKey));
-      } else if (r.data && r.data.username) {
-        body.append(h('span', '', r.data.username + ' · ' + (r.data.authorities || []).join(', ')));
+      } else if (r.data && r.data.username && r.data.authorities) {
+        body.append(h('span', '', r.data.username + ' · ' + r.data.authorities.join(', ')));
+      } else if (r.data && r.data.username && r.data.role) {
+        body.append(h('span', '', r.data.username + ' · ' + r.data.role));
       }
       if (body.childNodes.length > 0) li.append(body);
       if (note) li.append(h('p', 'act-note', note));
@@ -150,16 +152,16 @@
 
   function renderSession() {
     if (!session) return;
-    const senior = session.roles.includes('ML_LEAD');
+    const senior = session.roles.includes('ADMIN');
     $('who-name').textContent = session.name;
     const pill = $('who-role');
     pill.textContent = session.roles.join(', ') || 'no role';
-    pill.className = 'pill ' + (senior ? 'senior' : session.roles.includes('DATA_SCIENTIST') ? 'junior' : '');
+    pill.className = 'pill ' + (senior ? 'senior' : session.roles.includes('USER') ? 'junior' : '');
     $('who-avatar').src = senior ? 'img/lead.svg' : 'img/scientist.svg';
     $('who-exp').textContent = 'Session ' + Math.round(session.expiresIn / 60) + ' min (' + session.expiresIn + ' s)';
     $('ws-hint').textContent = senior
-      ? 'You can register, evaluate and promote models.'
-      : 'You can register and evaluate models. Promoting needs the ML Lead role.';
+      ? 'You are the admin: you can register, evaluate and promote models.'
+      : 'You can register and evaluate models. Promoting needs the admin role.';
   }
 
   function endSession() {
@@ -174,7 +176,37 @@
     const password = $('password').value;
     $('password').value = '';
     clearAlert();
+    await signIn(username, password);
+  }
 
+  async function onRegister(event) {
+    event.preventDefault();
+    const username = $('reg-username').value;
+    const password = $('reg-password').value;
+    $('reg-password').value = '';
+    clearAlert();
+
+    const created = await call('POST', '/api/v1/auth/register', { username, password }, { auth: false });
+    if (created.status !== 201) {
+      showAlert(created);
+      return;
+    }
+    $('reg-username').value = '';
+    await signIn(created.data.username, password, created);
+  }
+
+  function showTab(name) {
+    const registering = name === 'register';
+    $('login-form').hidden = registering;
+    $('register-form').hidden = !registering;
+    $('tab-login').classList.toggle('active', !registering);
+    $('tab-register').classList.toggle('active', registering);
+    $('tab-login').setAttribute('aria-selected', String(!registering));
+    $('tab-register').setAttribute('aria-selected', String(registering));
+    clearAlert();
+  }
+
+  async function signIn(username, password, registered) {
     const login = await call('POST', '/api/v1/auth/login', { username, password }, { auth: false });
     if (login.status !== 200 || !login.data || !login.data.accessToken) {
       accessToken = null;
@@ -194,6 +226,7 @@
     }
 
     session = { name: me.data.username, roles: roleNames(me.data.authorities), expiresIn };
+    if (registered) addActivity(registered, 'Account created. You are a user.');
     addActivity({ call: login.call, status: login.status, data: null, correlationId: login.correlationId },
       'Signed in. Session lasts ' + Math.round(expiresIn / 60) + ' minutes.');
     addActivity(me);
@@ -340,6 +373,9 @@
   }
 
   $('login-form').addEventListener('submit', guarded(onLogin));
+  $('register-form').addEventListener('submit', guarded(onRegister));
+  document.querySelectorAll('[data-tab]').forEach((b) =>
+    b.addEventListener('click', () => showTab(b.getAttribute('data-tab'))));
   $('logout-btn').addEventListener('click', guarded(onLogout));
   $('probe-btn').addEventListener('click', guarded(probeWithoutToken));
   $('create-form').addEventListener('submit', guarded(onCreate));

@@ -60,7 +60,7 @@ class ActuatorTest {
     }
 
     private static org.springframework.test.web.servlet.request.RequestPostProcessor lead() {
-        return jwt().jwt(j -> j.subject("lead"))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.LEAD));
+        return jwt().jwt(j -> j.subject("admin"))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + Roles.ADMIN));
     }
 }

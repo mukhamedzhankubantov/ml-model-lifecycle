@@ -49,38 +49,38 @@ class ModelEvaluationServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "scientist", roles = "DATA_SCIENTIST")
+    @WithMockUser(username = "user", roles = "USER")
     void juniorEvaluatesADraftModel() {
         ModelId id = insert("ML-1", ModelStatus.DRAFT);
 
-        ModelItem result = evaluation.evaluate(id, "scientist");
+        ModelItem result = evaluation.evaluate(id, "user");
 
         assertEquals(ModelStatus.EVALUATED, result.status());
         assertEquals(ModelStatus.EVALUATED, models.findById(id).orElseThrow().status());
     }
 
     @Test
-    @WithMockUser(username = "lead", roles = "ML_LEAD")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void seniorMayEvaluateToo() {
         ModelId id = insert("ML-2", ModelStatus.DRAFT);
 
-        assertEquals(ModelStatus.EVALUATED, evaluation.evaluate(id, "lead").status());
+        assertEquals(ModelStatus.EVALUATED, evaluation.evaluate(id, "admin").status());
     }
 
     @Test
-    @WithMockUser(username = "lead", roles = "ML_LEAD")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void evaluatingAnEvaluatedModelIsRefusedAndRowIsUnchanged() {
         ModelId id = insert("ML-3", ModelStatus.EVALUATED);
 
-        assertThrows(PolicyViolation.class, () -> evaluation.evaluate(id, "lead"));
+        assertThrows(PolicyViolation.class, () -> evaluation.evaluate(id, "admin"));
 
         assertEquals(ModelStatus.EVALUATED, models.findById(id).orElseThrow().status());
     }
 
     @Test
-    @WithMockUser(username = "lead", roles = "ML_LEAD")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void missingModelIsNotFound() {
-        assertThrows(ModelNotFound.class, () -> evaluation.evaluate(ModelId.newId(), "lead"));
+        assertThrows(ModelNotFound.class, () -> evaluation.evaluate(ModelId.newId(), "admin"));
     }
 
     @Test

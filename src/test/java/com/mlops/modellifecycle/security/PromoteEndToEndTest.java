@@ -5,6 +5,7 @@ import com.mlops.modellifecycle.domain.ModelId;
 import com.mlops.modellifecycle.domain.ModelKey;
 import com.mlops.modellifecycle.domain.ModelStatus;
 import com.mlops.modellifecycle.persistence.ModelJdbc;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,10 +40,29 @@ class PromoteEndToEndTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    private String registeredUser;
+
     @BeforeEach
     void cleanDatabase() throws IOException {
         jdbc.execute("DROP TABLE IF EXISTS ml_model");
         jdbc.execute(Files.readString(Path.of("src/main/resources/db/schema.sql")));
+        registeredUser = null;
+    }
+
+    @AfterEach
+    void removeTestUser() {
+        if (registeredUser != null) {
+            jdbc.update("DELETE FROM app_user WHERE username = ? AND role = 'USER'", registeredUser);
+        }
+    }
+
+    private String userToken() throws Exception {
+        registeredUser = "e2e-" + UUID.randomUUID().toString().substring(0, 8);
+        mvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"%s\",\"password\":\"user-password\"}".formatted(registeredUser)))
+                .andExpect(status().isCreated());
+        return tokenFor(registeredUser, "user-password");
     }
 
     private String tokenFor(String user, String password) throws Exception {
@@ -75,11 +96,11 @@ class PromoteEndToEndTest {
 
     @Test
     void thePageFlowWorksWithRealTokens() throws Exception {
-        String scientist = tokenFor("scientist", "scientist-dev");
-        String lead = tokenFor("lead", "lead-dev");
+        String user = userToken();
+        String admin = tokenFor("admin", "admin-dev");
 
         String created = mvc.perform(post("/api/v1/models")
-                        .header("Authorization", "Bearer " + scientist)
+                        .header("Authorization", "Bearer " + user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"businessKey\":\"ML-FLOW\",\"name\":\"Flow model\"}"))
                 .andExpect(status().isCreated())
@@ -87,21 +108,21 @@ class PromoteEndToEndTest {
                 .andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(created, "$.id");
 
-        mvc.perform(post("/api/v1/models/" + id + "/evaluate").header("Authorization", "Bearer " + scientist))
+        mvc.perform(post("/api/v1/models/" + id + "/evaluate").header("Authorization", "Bearer " + user))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("EVALUATED"));
 
         mvc.perform(post("/api/v1/models/" + id + "/promote")
-                        .header("Authorization", "Bearer " + scientist)
+                        .header("Authorization", "Bearer " + user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accuracy\":0.91}"))
                 .andExpect(status().isForbidden());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/models/" + id)
-                        .header("Authorization", "Bearer " + scientist))
+                        .header("Authorization", "Bearer " + user))
                 .andExpect(jsonPath("$.status").value("EVALUATED"));
 
         mvc.perform(post("/api/v1/models/" + id + "/promote")
-                        .header("Authorization", "Bearer " + lead)
+                        .header("Authorization", "Bearer " + admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accuracy\":0.91}"))
                 .andExpect(status().isOk())
@@ -118,10 +139,10 @@ class PromoteEndToEndTest {
     }
 
     @Test
-    void scientistGets403AndRowIsUnchanged() throws Exception {
+    void userGets403AndRowIsUnchanged() throws Exception {
         ModelId id = insert("ML-2", ModelStatus.EVALUATED);
 
-        promote(id, tokenFor("scientist", "scientist-dev"))
+        promote(id, userToken())
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"))
                 .andExpect(jsonPath("$.message").value("not allowed for your role"));
@@ -130,10 +151,10 @@ class PromoteEndToEndTest {
     }
 
     @Test
-    void leadPromotesAndTheStatusChanges() throws Exception {
+    void adminPromotesAndTheStatusChanges() throws Exception {
         ModelId id = insert("ML-3", ModelStatus.EVALUATED);
 
-        promote(id, tokenFor("lead", "lead-dev"))
+        promote(id, tokenFor("admin", "admin-dev"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PRODUCTION"));
 
@@ -141,10 +162,10 @@ class PromoteEndToEndTest {
     }
 
     @Test
-    void leadOnADraftModelGetsTheDomainErrorAndRowIsUnchanged() throws Exception {
+    void adminOnADraftModelGetsTheDomainErrorAndRowIsUnchanged() throws Exception {
         ModelId id = insert("ML-4", ModelStatus.DRAFT);
 
-        promote(id, tokenFor("lead", "lead-dev"))
+        promote(id, tokenFor("admin", "admin-dev"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("POLICY_VIOLATION"));
 

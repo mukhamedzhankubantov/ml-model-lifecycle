@@ -3,6 +3,7 @@ package com.mlops.modellifecycle.handler;
 import com.mlops.modellifecycle.domain.DuplicateModel;
 import com.mlops.modellifecycle.domain.ModelNotFound;
 import com.mlops.modellifecycle.domain.PolicyViolation;
+import com.mlops.modellifecycle.domain.UsernameTaken;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,6 +73,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DuplicateModel.class)
     public ResponseEntity<ApiError> duplicate(DuplicateModel ex, HttpServletRequest request) {
         return error(HttpStatus.CONFLICT, "DUPLICATE", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(UsernameTaken.class)
+    public ResponseEntity<ApiError> usernameTaken(UsernameTaken ex, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, "USERNAME_TAKEN", "username is already taken", request);
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)

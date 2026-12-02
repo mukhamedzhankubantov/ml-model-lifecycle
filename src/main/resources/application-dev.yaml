@@ -5,6 +5,9 @@ spring:
     password: css
 
 app:
+  admin:
+    username: admin
+    password: admin-dev
   downstream:
     base-url: http://localhost:9090
     timeout: 2s

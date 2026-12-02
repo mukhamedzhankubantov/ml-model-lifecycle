@@ -61,11 +61,11 @@ class ModelPromotionServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "lead", roles = "ML_LEAD")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void leadPromotesEvaluatedModelAndRowChanges() {
         ModelId id = insert("ML-1", ModelStatus.EVALUATED);
 
-        ModelItem promoted = promotion.promote(id, "lead", 0.91);
+        ModelItem promoted = promotion.promote(id, "admin", 0.91);
 
         assertEquals(ModelStatus.PRODUCTION, promoted.status());
         assertEquals(ModelStatus.PRODUCTION, statusOf(id));
@@ -73,38 +73,38 @@ class ModelPromotionServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "lead", roles = "ML_LEAD")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void policyForbidsDraftToProductionAndRowDoesNotChange() {
         ModelId id = insert("ML-2", ModelStatus.DRAFT);
 
-        assertThrows(PolicyViolation.class, () -> promotion.promote(id, "lead", 0.95));
+        assertThrows(PolicyViolation.class, () -> promotion.promote(id, "admin", 0.95));
 
         assertEquals(ModelStatus.DRAFT, statusOf(id));
         verify(registry, never()).publish(id);
     }
 
     @Test
-    @WithMockUser(username = "lead", roles = "ML_LEAD")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void lowAccuracyIsRefusedAndRowDoesNotChange() {
         ModelId id = insert("ML-3", ModelStatus.EVALUATED);
 
-        assertThrows(PolicyViolation.class, () -> promotion.promote(id, "lead", 0.50));
+        assertThrows(PolicyViolation.class, () -> promotion.promote(id, "admin", 0.50));
 
         assertEquals(ModelStatus.EVALUATED, statusOf(id));
     }
 
     @Test
-    @WithMockUser(username = "lead", roles = "ML_LEAD")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void missingModelIsNotFound() {
-        assertThrows(ModelNotFound.class, () -> promotion.promote(ModelId.newId(), "lead", 0.95));
+        assertThrows(ModelNotFound.class, () -> promotion.promote(ModelId.newId(), "admin", 0.95));
     }
 
     @Test
-    @WithMockUser(username = "scientist", roles = "DATA_SCIENTIST")
+    @WithMockUser(username = "user", roles = "USER")
     void juniorRoleIsRefusedByTheMethodRuleAndRowDoesNotChange() {
         ModelId id = insert("ML-4", ModelStatus.EVALUATED);
 
-        assertThrows(AccessDeniedException.class, () -> promotion.promote(id, "scientist", 0.95));
+        assertThrows(AccessDeniedException.class, () -> promotion.promote(id, "user", 0.95));
 
         assertEquals(ModelStatus.EVALUATED, statusOf(id));
         verifyNoInteractions(registry);
