@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
@@ -70,7 +69,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DownstreamUnavailable.class)
     public ResponseEntity<ApiError> downstreamUnavailable(DownstreamUnavailable ex, HttpServletRequest request) {
         String correlationId = correlationId(request);
-        log.warn("correlationId={} downstream unavailable: {}", correlationId, ex.getMessage());
+        log.info("downstream unavailable: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(new ApiError("DOWNSTREAM", "downstream unavailable", correlationId));
     }
@@ -78,7 +77,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DownstreamRejected.class)
     public ResponseEntity<ApiError> downstreamRejected(DownstreamRejected ex, HttpServletRequest request) {
         String correlationId = correlationId(request);
-        log.warn("correlationId={} downstream rejected: {}", correlationId, ex.getMessage());
+        log.info("downstream rejected: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(new ApiError("DOWNSTREAM_REJECTED", "downstream rejected the request", correlationId));
     }
@@ -112,7 +111,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> unexpected(Exception ex, HttpServletRequest request) {
         String correlationId = correlationId(request);
-        log.error("unexpected error, correlationId={}", correlationId, ex);
+        log.error("unexpected error", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ApiError("INTERNAL", "unexpected error", correlationId));
     }
@@ -122,6 +121,6 @@ public class ApiExceptionHandler {
     }
 
     private String correlationId(HttpServletRequest request) {
-        return CorrelationIds.resolve(request);
+        return CorrelationIds.current();
     }
 }
