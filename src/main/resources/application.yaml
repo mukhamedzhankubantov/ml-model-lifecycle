@@ -6,7 +6,8 @@ spring:
     default: dev
   sql:
     init:
-      mode: never
+      mode: always
+      schema-locations: classpath:db/schema.sql
   web:
     error:
       include-stacktrace: never

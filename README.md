@@ -84,7 +84,7 @@ Unknown user and wrong password give the same 401. Send the token as `Authorizat
 ### Secret and users
 
 - `app.jwt.secret` is at least 32 bytes. It is set in `application-dev.yaml` (classroom value) and `application-prod.yaml` (`${CSS_JWT_SECRET}`, no default). `application.yaml` has none, and `src/main/java` has no secret literal. A short secret fails at startup.
-- Accounts live in the `app_user` table (BCrypt hashes, no `{noop}`). Apply `src/main/resources/db/schema.sql` once; it is safe to run again.
+- Accounts live in the `app_user` table (BCrypt hashes, no `{noop}`). `src/main/resources/db/schema.sql` is applied at every start (`spring.sql.init.mode: always`); it only uses `IF NOT EXISTS`, so it is safe to run again, and an empty database (CI, a new container) gets its tables.
 - The one admin comes from config, not from the API. `app.admin.username` / `app.admin.password` (`admin` / `admin-dev` on `dev`, `CSS_ADMIN_USER` / `CSS_ADMIN_PASSWORD` on `prod`, no default). At startup the account is created only if no admin exists yet; changing the config later does not add a second admin or change the password.
 
 ### Registration and the single admin
