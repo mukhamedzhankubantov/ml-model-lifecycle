@@ -1,5 +1,7 @@
 package com.mlops.modellifecycle.handler;
 
+import com.mlops.modellifecycle.domain.DownstreamRejected;
+import com.mlops.modellifecycle.domain.DownstreamUnavailable;
 import com.mlops.modellifecycle.domain.DuplicateModel;
 import com.mlops.modellifecycle.domain.ModelId;
 import com.mlops.modellifecycle.domain.ModelItem;
@@ -199,6 +201,38 @@ class ModelControllerTest {
                         .content("{\"accuracy\":0.91}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("POLICY_VIOLATION"));
+    }
+
+    @Test
+    void promoteWhenTheRegistryIsUnavailableReturns503() throws Exception {
+        UUID uuid = UUID.randomUUID();
+        when(promotion.promote(any(ModelId.class), any(String.class), anyDouble()))
+                .thenThrow(new DownstreamUnavailable("downstream 503"));
+
+        mvc.perform(post(BASE + "/" + uuid + "/promote")
+                        .with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accuracy\":0.91}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("DOWNSTREAM"))
+                .andExpect(jsonPath("$.message").value("downstream unavailable"))
+                .andExpect(jsonPath("$.correlationId").isNotEmpty());
+    }
+
+    @Test
+    void promoteWhenTheRegistryRejectsReturns422() throws Exception {
+        UUID uuid = UUID.randomUUID();
+        when(promotion.promote(any(ModelId.class), any(String.class), anyDouble()))
+                .thenThrow(new DownstreamRejected("downstream 400"));
+
+        mvc.perform(post(BASE + "/" + uuid + "/promote")
+                        .with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accuracy\":0.91}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("DOWNSTREAM_REJECTED"))
+                .andExpect(jsonPath("$.message").value("downstream rejected the request"))
+                .andExpect(jsonPath("$.correlationId").isNotEmpty());
     }
 
     @Test

@@ -73,7 +73,7 @@ Error bodies stay `code`, `message`, `correlationId`:
 - wrong login: 401 `UNAUTHENTICATED`, `bad username or password`
 - the policy forbids a move (for example DRAFT to PRODUCTION): 409 `POLICY_VIOLATION`, the row does not change
 
-`/actuator/info`, `env`, `heapdump` and every other URL fall under "Anything else".
+`/actuator/info` and every other URL fall under "Anything else". Actuator endpoints that are not exposed (`env`, `metrics`, `beans`, `heapdump`) are 404 since Lab 6.
 
 ### Login and token
 
@@ -84,7 +84,7 @@ Unknown user and wrong password give the same 401. Send the token as `Authorizat
 ### Secret and users
 
 - `app.jwt.secret` is at least 32 bytes. It is set in `application-dev.yaml` (classroom value) and `application-prod.yaml` (`${CSS_JWT_SECRET}`, no default). `application.yaml` has none, and `src/main/java` has no secret literal. A short secret fails at startup.
-- Accounts live in the `app_user` table (BCrypt hashes, no `{noop}`). Apply `src/main/resources/db/schema.sql` once; it is safe to run again.
+- Accounts live in the `app_user` table (BCrypt hashes, no `{noop}`). `src/main/resources/db/schema.sql` is applied at every start (`spring.sql.init.mode: always`); it only uses `IF NOT EXISTS`, so it is safe to run again, and an empty database (CI, a new container) gets its tables.
 - The one admin comes from config, not from the API. `app.admin.username` / `app.admin.password` (`admin` / `admin-dev` on `dev`, `CSS_ADMIN_USER` / `CSS_ADMIN_PASSWORD` on `prod`, no default). At startup the account is created only if no admin exists yet; changing the config later does not add a second admin or change the password.
 
 ### Registration and the single admin
@@ -112,3 +112,91 @@ Run `mvn spring-boot:run` (profile `dev`) and open `http://localhost:8080/`. The
 (`index.html`, `styles.css`, `app.js`, `img/`), has no external libraries, and keeps the token in a JavaScript variable only.
 Open "Create account", register a user (you are signed in at once) and run Promote to see 403 and an unchanged status; log out, sign in as `admin` / `admin-dev` and promote to see `PRODUCTION`;
 log out and any call is 401. Swagger UI: `/swagger-ui.html`.
+
+
+## Lab 6: Integrations, Docker, CI
+
+### Downstream
+
+The product keeps its nouns: a model (`DRAFT`, `EVALUATED`, `PRODUCTION`, `REJECTED`), business key `ML-...`, roles `USER` and `ADMIN`.
+One call to another system: when an `ADMIN` promotes a model to `PRODUCTION`, the service publishes it to the model registry.
+
+- Call: `POST {app.downstream.base-url}/models/{id}/publish`, no body, sent once. The base URL and the timeout come from `app.downstream` (`DownstreamProperties`); `application-dev.yaml` says `timeout: 2s`, prod says `5s`.
+- Port: `ModelRegistryPort` (in `domain`, no Spring). Adapter: `HttpModelRegistryClient` in `client`, built on `RestClient` from `DownstreamConfig.downstream(...)`. Connect timeout and read timeout are the same `Duration`.
+- It is a **required call**, not a side effect. It runs before the status column is written, in the same transaction as the update.
+
+**A timeout fails the action.** The model stays `EVALUATED`, the admin sees **503** `DOWNSTREAM`, and a retry from the portal is safe.
+
+| | Required call (this product: publish before promote) |
+| --- | --- |
+| When | Before the status change |
+| Timeout, connection refused, 429, 5xx | **503** `DOWNSTREAM`, `downstream unavailable`. Row unchanged (`EVALUATED`). |
+| Other 4xx from the registry (400, 401, 404, 409) | **422** `DOWNSTREAM_REJECTED`, `downstream rejected the request`. Row unchanged. |
+| What is logged | one INFO line with `correlationId=` and the domain error text (`downstream 503`) |
+| Second time | the model is already `PRODUCTION`: the service returns it and does **not** call the registry again |
+
+Rules behind the table:
+- `DownstreamUnavailable` (timeout, connection refused, 429, 5xx) and `DownstreamRejected` (other 4xx) are `RuntimeException`s in `domain`. `domain` has no `org.springframework` and no `java.net.http` import.
+- The POST is attempted once. There is no `for` loop and no retry. "No read to retry": this product has no read that calls the downstream, so nothing is retried.
+- `springdoc` lists 503 and 422 on `POST /api/v1/models/{id}/promote`, the operation that performs the required call. `evaluate` does not call the registry.
+- There is no side-effect column here. A handler that returned 200 for a failed publish would break the lab, so the model never becomes `PRODUCTION` unless the registry accepted it.
+
+Tests that lock this:
+- `HttpModelRegistryClientTest`: JDK `HttpServer` on `127.0.0.1` sleeps one second, the client gives up at 200 ms; a mock answers 503, 429 or 400 and the request count is 1.
+- `ModelPromotionServiceTest`: unavailable and rejected registry leave the row `EVALUATED`; a second promote calls `publish` once; a retry after a timeout promotes.
+- `ModelControllerTest`: 503 `DOWNSTREAM` and 422 `DOWNSTREAM_REJECTED` bodies.
+
+### Correlation id and logs
+
+`CorrelationFilter` runs at `HIGHEST_PRECEDENCE`, before Spring Security. It takes a clean `X-Correlation-Id` (1-64 characters of letters, digits, `.`, `_`, `-`) or makes one UUID, sets it on the response, and puts it in MDC.
+The advice, the 401 handler and the 403 handler read the same id from MDC (`missing` if the filter did not run). The outbound POST sends the same header. The page uses ids like `mlops-...`.
+
+`logging.pattern.level` is `%5p correlationId=%X{correlationId:-}`, so a line outside a request prints `correlationId=-`.
+Log lines carry ids and statuses only: no model name, no password, no `Bearer` token.
+
+The two signals this service ships are **logs** and **metrics**. Metrics are in-process: the `RestClient.Builder` is the one Spring Boot observes.
+They are not public: `exposure.include` is `health,info`, and `GET /actuator/metrics`, `/actuator/env`, `/actuator/beans` and `/actuator/heapdump` are **404** (with or without a token). `/actuator/info` stays closed behind the security chain. `GET /actuator/health` is 200 without a token.
+
+### Docker image
+
+`Dockerfile` has a build stage (Maven, Temurin 21) and a run stage (`eclipse-temurin:21-jre-jammy`, one jar, user `app`, no Maven, no source, no password).
+`.dockerignore` keeps `target`, `.git`, `.idea`, `.env` and `*.md` out of the build. `server.port` is `${PORT:8080}`.
+
+PostgreSQL runs on the host with the classroom database. Inside the container `localhost` is the container, so the URL uses `host.docker.internal`.
+The schema is applied by `db/schema.sql` at start (`IF NOT EXISTS`), so the host database needs only the `css` user.
+
+```powershell
+docker build -t ml-model-lifecycle:local .
+
+docker run --rm -p 8080:8080 `
+  -e SPRING_PROFILES_ACTIVE=prod `
+  -e CSS_DB_URL=jdbc:postgresql://host.docker.internal:5432/css `
+  -e CSS_DB_USER=css `
+  -e CSS_DB_PASSWORD=css `
+  -e CSS_ADMIN_USER=admin `
+  -e CSS_ADMIN_PASSWORD=<admin password> `
+  -e CSS_JWT_SECRET=<32+ characters> `
+  -e CSS_DOWNSTREAM_URL=http://host.docker.internal:9090 `
+  ml-model-lifecycle:local
+```
+
+The prod profile has no defaults for these variables, so a missing `CSS_JWT_SECRET` stops the boot. The secret value is not in this file or in git.
+
+Proof on the laptop (localhost only, no public URL):
+
+```text
+GET http://localhost:8080/actuator/health   -> 200 {"status":"UP"}
+GET http://localhost:8080/actuator/env      -> 404
+GET http://localhost:8080/actuator/heapdump -> 404
+```
+
+### CI
+
+`.github/workflows/ci.yml` runs `mvn -B -ntp verify` on every push and pull request against `postgres:16` with Temurin 21. It has no deploy job.
+The `dev` profile points at `localhost`, user `css`, password `css`; that password exists only on the runner.
+
+Green run of `verify`: https://github.com/mukhamedzhankubantov/ml-model-lifecycle/actions/runs/46844195697
+
+### Freeze
+
+`CHANGELOG.md` lists Rating 2. From now until the defense only bug fixes, the README, the diagram and the CHANGELOG change. No new endpoint, table, role or service.

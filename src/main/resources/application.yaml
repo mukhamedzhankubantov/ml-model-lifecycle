@@ -1,9 +1,13 @@
+server:
+  port: ${PORT:8080}
+
 spring:
   profiles:
     default: dev
   sql:
     init:
-      mode: never
+      mode: always
+      schema-locations: classpath:db/schema.sql
   web:
     error:
       include-stacktrace: never
@@ -26,6 +30,10 @@ management:
 info:
   app:
     name: ML Model Lifecycle
+
+logging:
+  pattern:
+    level: "%5p correlationId=%X{correlationId:-}"
 
 app:
   jwt:

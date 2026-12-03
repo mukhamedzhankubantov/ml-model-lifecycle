@@ -3,6 +3,7 @@ package com.mlops.modellifecycle.security;
 import com.jayway.jsonpath.JsonPath;
 import com.mlops.modellifecycle.domain.ModelId;
 import com.mlops.modellifecycle.domain.ModelKey;
+import com.mlops.modellifecycle.domain.ModelRegistryPort;
 import com.mlops.modellifecycle.domain.ModelStatus;
 import com.mlops.modellifecycle.persistence.ModelJdbc;
 import org.junit.jupiter.api.AfterEach;
@@ -14,6 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.IOException;
@@ -39,6 +41,9 @@ class PromoteEndToEndTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @MockitoBean
+    ModelRegistryPort registry;
 
     private String registeredUser;
 

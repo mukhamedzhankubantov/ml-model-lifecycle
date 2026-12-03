@@ -32,7 +32,7 @@ public class ApiSecurityErrorHandler implements AuthenticationEntryPoint, Access
     private static void write(HttpServletRequest request, HttpServletResponse response,
                               int status, String code, String message) throws IOException {
         String body = "{\"code\":\"%s\",\"message\":\"%s\",\"correlationId\":\"%s\"}"
-                .formatted(code, message, CorrelationIds.resolve(request));
+                .formatted(code, message, CorrelationIds.current());
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());

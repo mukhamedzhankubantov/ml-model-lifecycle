@@ -37,26 +37,32 @@ class ActuatorTest {
     }
 
     @Test
-    void envIsClosedWithoutAToken() throws Exception {
-        mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+    void envIsNotExposed() throws Exception {
+        mvc.perform(get("/actuator/env")).andExpect(status().isNotFound());
     }
 
     @Test
-    void envIsClosedEvenForTheSeniorRole() throws Exception {
+    void envIsNotExposedEvenForTheSeniorRole() throws Exception {
         mvc.perform(get("/actuator/env").with(lead()))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @Test
-    void beansIsClosedWithoutAToken() throws Exception {
-        mvc.perform(get("/actuator/beans")).andExpect(status().isUnauthorized());
+    void metricsIsNotExposed() throws Exception {
+        mvc.perform(get("/actuator/metrics")).andExpect(status().isNotFound());
+        mvc.perform(get("/actuator/metrics").with(lead())).andExpect(status().isNotFound());
     }
 
     @Test
-    void heapdumpIsClosedEvenForTheSeniorRole() throws Exception {
-        mvc.perform(get("/actuator/heapdump").with(lead()))
-                .andExpect(status().isForbidden());
+    void beansIsNotExposed() throws Exception {
+        mvc.perform(get("/actuator/beans")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void heapdumpIsNotExposedEvenForTheSeniorRole() throws Exception {
+        mvc.perform(get("/actuator/heapdump")).andExpect(status().isNotFound());
+        mvc.perform(get("/actuator/heapdump").with(lead())).andExpect(status().isNotFound());
     }
 
     private static org.springframework.test.web.servlet.request.RequestPostProcessor lead() {

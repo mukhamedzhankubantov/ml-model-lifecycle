@@ -1,5 +1,7 @@
 package com.mlops.modellifecycle.service;
 
+import com.mlops.modellifecycle.domain.DownstreamRejected;
+import com.mlops.modellifecycle.domain.DownstreamUnavailable;
 import com.mlops.modellifecycle.domain.ModelId;
 import com.mlops.modellifecycle.domain.ModelItem;
 import com.mlops.modellifecycle.domain.ModelKey;
@@ -24,7 +26,9 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -70,6 +74,53 @@ class ModelPromotionServiceTest {
         assertEquals(ModelStatus.PRODUCTION, promoted.status());
         assertEquals(ModelStatus.PRODUCTION, statusOf(id));
         verify(registry).publish(id);
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void unavailableRegistryFailsThePromoteAndRowDoesNotChange() {
+        ModelId id = insert("ML-6", ModelStatus.EVALUATED);
+        doThrow(new DownstreamUnavailable("downstream 503")).when(registry).publish(id);
+
+        assertThrows(DownstreamUnavailable.class, () -> promotion.promote(id, "admin", 0.91));
+
+        assertEquals(ModelStatus.EVALUATED, statusOf(id));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void rejectingRegistryFailsThePromoteAndRowDoesNotChange() {
+        ModelId id = insert("ML-7", ModelStatus.EVALUATED);
+        doThrow(new DownstreamRejected("downstream 400")).when(registry).publish(id);
+
+        assertThrows(DownstreamRejected.class, () -> promotion.promote(id, "admin", 0.91));
+
+        assertEquals(ModelStatus.EVALUATED, statusOf(id));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void secondPromoteReturnsTheModelAndDoesNotCallTheRegistryAgain() {
+        ModelId id = insert("ML-8", ModelStatus.EVALUATED);
+
+        promotion.promote(id, "admin", 0.91);
+        ModelItem again = promotion.promote(id, "admin", 0.91);
+
+        assertEquals(ModelStatus.PRODUCTION, again.status());
+        verify(registry, times(1)).publish(id);
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void retryAfterATimeoutPublishesAndPromotes() {
+        ModelId id = insert("ML-9", ModelStatus.EVALUATED);
+        doThrow(new DownstreamUnavailable("downstream 503")).doNothing().when(registry).publish(id);
+
+        assertThrows(DownstreamUnavailable.class, () -> promotion.promote(id, "admin", 0.91));
+        ModelItem retried = promotion.promote(id, "admin", 0.91);
+
+        assertEquals(ModelStatus.PRODUCTION, retried.status());
+        assertEquals(ModelStatus.PRODUCTION, statusOf(id));
     }
 
     @Test
