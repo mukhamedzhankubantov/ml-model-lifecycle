@@ -1,6 +1,6 @@
 package com.mlops.modellifecycle.security;
 
-import com.mlops.modellifecycle.persistence.AppUser;
+import   com.mlops.modellifecycle.persistence.AppUser;
 import com.mlops.modellifecycle.persistence.UserJdbc;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;

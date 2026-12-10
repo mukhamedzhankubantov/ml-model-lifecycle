@@ -2,9 +2,11 @@ package com.mlops.modellifecycle.service;
 
 import com.mlops.modellifecycle.domain.DownstreamRejected;
 import com.mlops.modellifecycle.domain.DownstreamUnavailable;
+import com.mlops.modellifecycle.domain.ModelDetails;
 import com.mlops.modellifecycle.domain.ModelId;
 import com.mlops.modellifecycle.domain.ModelItem;
 import com.mlops.modellifecycle.domain.ModelKey;
+import com.mlops.modellifecycle.domain.ModelMetrics;
 import com.mlops.modellifecycle.domain.ModelNotFound;
 import com.mlops.modellifecycle.domain.ModelRegistryPort;
 import com.mlops.modellifecycle.domain.ModelStatus;
@@ -26,6 +28,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -50,6 +53,7 @@ class ModelPromotionServiceTest {
 
     @BeforeEach
     void cleanDatabase() throws IOException {
+        jdbc.execute("DROP TABLE IF EXISTS model_event");
         jdbc.execute("DROP TABLE IF EXISTS ml_model");
         jdbc.execute(Files.readString(Path.of("src/main/resources/db/schema.sql")));
     }
@@ -142,6 +146,56 @@ class ModelPromotionServiceTest {
         assertThrows(PolicyViolation.class, () -> promotion.promote(id, "admin", 0.50));
 
         assertEquals(ModelStatus.EVALUATED, statusOf(id));
+    }
+
+    private ModelId insertMeasured(String key, ModelMetrics metrics) {
+        ModelId id = ModelId.newId();
+        models.insert(id, new ModelKey(key), ModelStatus.EVALUATED, "Churn model",
+                new ModelDetails("", null, null, null, metrics), "aigerim");
+        return id;
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void aLowF1IsRefusedAndTheRegistryIsNeverCalled() {
+        ModelId id = insertMeasured("ML-10", new ModelMetrics(0.9, 0.9, 0.62, 20.0));
+
+        PolicyViolation refused = assertThrows(PolicyViolation.class, () -> promotion.promote(id, "admin", 0.95));
+
+        assertTrue(refused.getMessage().contains("F1"));
+        assertEquals(ModelStatus.EVALUATED, statusOf(id));
+        verifyNoInteractions(registry);
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void aSlowModelIsRefusedAndTheRegistryIsNeverCalled() {
+        ModelId id = insertMeasured("ML-11", new ModelMetrics(null, null, 0.9, 900.0));
+
+        PolicyViolation refused = assertThrows(PolicyViolation.class, () -> promotion.promote(id, "admin", 0.95));
+
+        assertTrue(refused.getMessage().contains("latency"));
+        assertEquals(ModelStatus.EVALUATED, statusOf(id));
+        verifyNoInteractions(registry);
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void valuesExactlyOnTheLimitsPass() {
+        ModelId id = insertMeasured("ML-12", new ModelMetrics(null, null, 0.70, 500.0));
+
+        ModelItem promoted = promotion.promote(id, "admin", 0.80);
+
+        assertEquals(ModelStatus.PRODUCTION, promoted.status());
+        verify(registry).publish(id);
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void aModelWithNoMeasuredF1OrLatencyIsNotHeldBackByThem() {
+        ModelId id = insertMeasured("ML-13", new ModelMetrics(0.9, 0.9, null, null));
+
+        assertEquals(ModelStatus.PRODUCTION, promotion.promote(id, "admin", 0.95).status());
     }
 
     @Test

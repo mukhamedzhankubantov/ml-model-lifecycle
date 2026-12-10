@@ -12,6 +12,7 @@ class ModelPolicyTest {
 
     private final ModelPolicy policy = new ModelPolicy(List.of(
             new TransitionRule(),
+            new RejectionRule(),
             new AccuracyStopRule(0.80)
     ));
 
@@ -20,7 +21,12 @@ class ModelPolicyTest {
             "DRAFT,     EVALUATED,  0.90, true",
             "EVALUATED, PRODUCTION, 0.90, true",
             "DRAFT,     PRODUCTION, 0.90, false",
-            "EVALUATED, PRODUCTION, 0.50, false"
+            "EVALUATED, PRODUCTION, 0.50, false",
+            "EVALUATED, REJECTED,   0.00, true",
+            "DRAFT,     REJECTED,   0.00, false",
+            "PRODUCTION, REJECTED,  0.00, false",
+            "REJECTED,  PRODUCTION, 0.95, false",
+            "REJECTED,  EVALUATED,  0.00, false"
     })
     void statusTable(ModelStatus from, ModelStatus to, double accuracy, boolean allowed) {
         if (allowed) {

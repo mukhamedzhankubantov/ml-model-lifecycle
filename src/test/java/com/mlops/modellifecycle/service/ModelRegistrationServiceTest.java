@@ -1,6 +1,7 @@
 package com.mlops.modellifecycle.service;
 
 import com.mlops.modellifecycle.domain.DuplicateModel;
+import com.mlops.modellifecycle.domain.ModelDetails;
 import com.mlops.modellifecycle.domain.ModelId;
 import com.mlops.modellifecycle.domain.ModelKey;
 import com.mlops.modellifecycle.persistence.ModelJdbc;
@@ -35,6 +36,7 @@ class ModelRegistrationServiceTest {
 
     @BeforeEach
     void cleanDatabase() throws IOException {
+        jdbc.execute("DROP TABLE IF EXISTS model_event");
         jdbc.execute("DROP TABLE IF EXISTS ml_model");
         jdbc.execute(Files.readString(Path.of("src/main/resources/db/schema.sql")));
     }
@@ -51,10 +53,10 @@ class ModelRegistrationServiceTest {
     @Test
     void secondRequestKeepsTheFirst() {
         ModelKey key = new ModelKey("ML-17");
-        service.register(ModelId.newId(), key, "Churn model");
+        service.register(ModelId.newId(), key, "Churn model", ModelDetails.none(), "tester");
 
         assertThrows(DuplicateModel.class,
-                () -> service.register(ModelId.newId(), key, "Churn again"));
+                () -> service.register(ModelId.newId(), key, "Churn again", ModelDetails.none(), "tester"));
 
         assertEquals(1, models.count(key));
     }
@@ -63,7 +65,7 @@ class ModelRegistrationServiceTest {
     void getReturnsRegisteredModel() {
         ModelId id = ModelId.newId();
         ModelKey key = new ModelKey("ML-21");
-        service.register(id, key, "Churn model");
+        service.register(id, key, "Churn model", ModelDetails.none(), "tester");
 
         ModelItem item = service.get(id);
 

@@ -4,6 +4,7 @@ import com.mlops.modellifecycle.domain.DownstreamRejected;
 import com.mlops.modellifecycle.domain.DownstreamUnavailable;
 import com.mlops.modellifecycle.domain.DuplicateModel;
 import com.mlops.modellifecycle.domain.ModelNotFound;
+import com.mlops.modellifecycle.domain.NotOwner;
 import com.mlops.modellifecycle.domain.PolicyViolation;
 import com.mlops.modellifecycle.domain.UsernameTaken;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,7 +43,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> badPathId(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
-        return error(HttpStatus.BAD_REQUEST, "VALIDATION", "id must be a UUID", request);
+        String message = "id".equals(ex.getName()) ? "id must be a UUID" : ex.getName() + " is not valid";
+        return error(HttpStatus.BAD_REQUEST, "VALIDATION", message, request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -59,6 +61,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ModelNotFound.class)
     public ResponseEntity<ApiError> notFound(ModelNotFound ex, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(NotOwner.class)
+    public ResponseEntity<ApiError> notOwner(NotOwner ex, HttpServletRequest request) {
+        return error(HttpStatus.FORBIDDEN, "FORBIDDEN", ex.getMessage(), request);
     }
 
     @ExceptionHandler(PolicyViolation.class)
