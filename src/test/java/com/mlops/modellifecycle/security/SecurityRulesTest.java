@@ -1,14 +1,18 @@
 package com.mlops.modellifecycle.security;
 
+import com.mlops.modellifecycle.domain.ModelDetails;
 import com.mlops.modellifecycle.domain.ModelId;
 import com.mlops.modellifecycle.domain.ModelItem;
 import com.mlops.modellifecycle.domain.ModelKey;
+import com.mlops.modellifecycle.domain.ModelMetrics;
 import com.mlops.modellifecycle.domain.ModelStatus;
 import com.mlops.modellifecycle.handler.MeController;
 import com.mlops.modellifecycle.handler.ModelController;
+import com.mlops.modellifecycle.service.ModelDraftService;
 import com.mlops.modellifecycle.service.ModelEvaluationService;
 import com.mlops.modellifecycle.service.ModelPromotionService;
 import com.mlops.modellifecycle.service.ModelRegistrationService;
+import com.mlops.modellifecycle.service.ModelRejectionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -54,6 +58,12 @@ class SecurityRulesTest {
 
     @MockitoBean
     ModelEvaluationService evaluation;
+
+    @MockitoBean
+    ModelRejectionService rejection;
+
+    @MockitoBean
+    ModelDraftService drafts;
 
     @MockitoBean
     JwtDecoder jwtDecoder;
@@ -184,7 +194,7 @@ class SecurityRulesTest {
     @Test
     void juniorMayEvaluate() throws Exception {
         UUID uuid = UUID.randomUUID();
-        when(evaluation.evaluate(any(ModelId.class), anyString()))
+        when(evaluation.evaluate(any(ModelId.class), anyString(), any(ModelMetrics.class)))
                 .thenReturn(new ModelItem(new ModelId(uuid), new ModelKey("ML-17"),
                         ModelStatus.EVALUATED, "Churn model"));
 
@@ -195,7 +205,7 @@ class SecurityRulesTest {
     @Test
     void juniorMayCreate() throws Exception {
         UUID uuid = UUID.randomUUID();
-        when(registration.register(any(ModelId.class), any(ModelKey.class), anyString()))
+        when(registration.register(any(ModelId.class), any(ModelKey.class), anyString(), any(ModelDetails.class), anyString()))
                 .thenReturn(new ModelItem(new ModelId(uuid), new ModelKey("ML-17"),
                         ModelStatus.DRAFT, "Churn model"));
 
@@ -248,7 +258,7 @@ class SecurityRulesTest {
     @Test
     void pageAndSpringdocPathsAreOpenWithNoToken() throws Exception {
         for (String path : new String[]{"/", "/index.html", "/styles.css", "/app.js",
-                "/img/logo.svg", "/img/hero.svg",
+                "/img/logo.svg", "/img/empty.svg",
                 "/swagger-ui.html", "/swagger-ui/index.html", "/v3/api-docs"}) {
             int code = mvc.perform(get(path)).andReturn().getResponse().getStatus();
             assertNotEquals(401, code, path + " must not ask for a token");
@@ -260,5 +270,27 @@ class SecurityRulesTest {
     void openingThePageDoesNotOpenTheApi() throws Exception {
         mvc.perform(get("/api/v1/models/" + UUID.randomUUID() + "/index.html"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectWithNoTokenIs401AndServiceIsNotCalled() throws Exception {
+        mvc.perform(post(MODELS + "/" + UUID.randomUUID() + "/reject")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"No\"}"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(rejection);
+    }
+
+    @Test
+    void rejectByAnOrdinaryUserIs403AndServiceIsNotCalled() throws Exception {
+        mvc.perform(post(MODELS + "/" + UUID.randomUUID() + "/reject")
+                        .with(ordinaryUser())
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"No\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        verifyNoInteractions(rejection);
     }
 }

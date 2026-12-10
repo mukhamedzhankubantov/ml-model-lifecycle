@@ -1,5 +1,6 @@
 package com.mlops.modellifecycle.persistence;
 
+import com.mlops.modellifecycle.domain.UserSummary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -30,6 +31,25 @@ public class UserJdbc {
                         rs.getString("role")),
                 username);
         return rows.stream().findFirst();
+    }
+
+    /** Every account with the number of models it owns and the steps it took, the admin first. */
+    public List<UserSummary> summaries() {
+        return jdbc.query("""
+                SELECT u.username, u.role, u.created_at,
+                       (SELECT count(*) FROM ml_model m WHERE lower(m.owner) = lower(u.username)) AS models,
+                       (SELECT count(*) FROM model_event e WHERE lower(e.actor) = lower(u.username)) AS steps,
+                       (SELECT max(e.created_at) FROM model_event e WHERE lower(e.actor) = lower(u.username)) AS last_active
+                FROM app_user u
+                ORDER BY (u.role = 'ADMIN') DESC, u.created_at, u.id
+                """,
+                (rs, rowNum) -> new UserSummary(
+                        rs.getString("username"),
+                        rs.getString("role"),
+                        rs.getTimestamp("created_at").toInstant(),
+                        rs.getInt("models"),
+                        rs.getInt("steps"),
+                        rs.getTimestamp("last_active") == null ? null : rs.getTimestamp("last_active").toInstant()));
     }
 
     public boolean roleExists(String role) {

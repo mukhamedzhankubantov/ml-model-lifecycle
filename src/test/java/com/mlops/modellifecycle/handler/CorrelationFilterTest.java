@@ -7,9 +7,11 @@ import com.mlops.modellifecycle.domain.ModelKey;
 import com.mlops.modellifecycle.domain.ModelStatus;
 import com.mlops.modellifecycle.security.Roles;
 import com.mlops.modellifecycle.security.SecurityConfig;
+import com.mlops.modellifecycle.service.ModelDraftService;
 import com.mlops.modellifecycle.service.ModelEvaluationService;
 import com.mlops.modellifecycle.service.ModelPromotionService;
 import com.mlops.modellifecycle.service.ModelRegistrationService;
+import com.mlops.modellifecycle.service.ModelRejectionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +64,12 @@ class CorrelationFilterTest {
 
     @MockitoBean
     ModelEvaluationService evaluation;
+
+    @MockitoBean
+    ModelRejectionService rejection;
+
+    @MockitoBean
+    ModelDraftService drafts;
 
     @MockitoBean
     JwtDecoder jwtDecoder;

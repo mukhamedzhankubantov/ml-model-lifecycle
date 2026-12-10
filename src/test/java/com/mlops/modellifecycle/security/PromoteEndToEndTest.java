@@ -49,6 +49,7 @@ class PromoteEndToEndTest {
 
     @BeforeEach
     void cleanDatabase() throws IOException {
+        jdbc.execute("DROP TABLE IF EXISTS model_event");
         jdbc.execute("DROP TABLE IF EXISTS ml_model");
         jdbc.execute(Files.readString(Path.of("src/main/resources/db/schema.sql")));
         registeredUser = null;

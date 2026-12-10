@@ -30,18 +30,37 @@ class AuthPageTest {
     }
 
     @Test
-    void indexHasTheProductRolesRegistrationAndDevAdmin() throws Exception {
+    void indexHasTheLoginAndRegistrationFormsAndNoDevShortcuts() throws Exception {
         mvc.perform(get("/index.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("ML Model Lifecycle")))
-                .andExpect(content().string(containsString("USER")))
-                .andExpect(content().string(containsString("ADMIN")))
-                .andExpect(content().string(containsString("admin-dev")))
+                .andExpect(content().string(containsString("login-form")))
                 .andExpect(content().string(containsString("register-form")))
-                .andExpect(content().string(not(containsString("scientist-dev"))))
-                .andExpect(content().string(containsString("dev only")))
                 .andExpect(content().string(containsString("type=\"password\"")))
+                .andExpect(content().string(not(containsString("admin-dev"))))
+                .andExpect(content().string(not(containsString("dev only"))))
+                .andExpect(content().string(not(containsString("scientist-dev"))))
                 .andExpect(content().string(not(containsString("Please sign in"))));
+    }
+
+    @Test
+    void indexHasTheModelDashboardAndTheRegisterForm() throws Exception {
+        mvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"search\"")))
+                .andExpect(content().string(containsString("id=\"models-body\"")))
+                .andExpect(content().string(containsString("id=\"create-dialog\"")))
+                .andExpect(content().string(containsString("id=\"detail-dialog\"")))
+                .andExpect(content().string(containsString("name=\"algorithm\"")))
+                .andExpect(content().string(containsString("name=\"framework\"")))
+                .andExpect(content().string(containsString("name=\"description\"")))
+                .andExpect(content().string(containsString("id=\"page-review\"")))
+                .andExpect(content().string(containsString("data-filter=\"REJECTED\"")))
+                .andExpect(content().string(containsString("id=\"page-catalog\"")))
+                .andExpect(content().string(containsString("id=\"page-overview\"")))
+                .andExpect(content().string(containsString("id=\"page-activity\"")))
+                .andExpect(content().string(containsString("id=\"compare-dialog\"")))
+                .andExpect(content().string(containsString("Hugging Face Hub")));
     }
 
     @Test
@@ -62,7 +81,7 @@ class AuthPageTest {
                     .andExpect(status().isOk())
                     .andExpect(content().contentTypeCompatibleWith("image/svg+xml"));
         }
-        org.junit.jupiter.api.Assertions.assertTrue(count >= 8, "expected the page to use its images, found " + count);
+        org.junit.jupiter.api.Assertions.assertTrue(count >= 3, "expected the page to use its images, found " + count);
     }
 
     @Test
@@ -78,7 +97,8 @@ class AuthPageTest {
                 () -> org.junit.jupiter.api.Assertions.assertTrue(js.contains("/api/v1/auth/login")),
                 () -> org.junit.jupiter.api.Assertions.assertTrue(js.contains("/api/v1/auth/register")),
                 () -> org.junit.jupiter.api.Assertions.assertTrue(js.contains("X-Correlation-Id")),
-                () -> org.junit.jupiter.api.Assertions.assertTrue(js.contains("Bearer ")));
+                () -> org.junit.jupiter.api.Assertions.assertTrue(js.contains("Bearer ")),
+                () -> org.junit.jupiter.api.Assertions.assertFalse(js.contains("admin-dev"), "demo password in the script"));
     }
 
     @Test

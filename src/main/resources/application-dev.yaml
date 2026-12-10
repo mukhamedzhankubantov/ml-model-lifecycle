@@ -1,4 +1,8 @@
 spring:
+  sql:
+    init:
+      # the dev profile also loads the invented demo models (see scripts/generate_demo.py)
+      data-locations: classpath:db/catalog.sql,classpath:db/demo.sql
   datasource:
     url: jdbc:postgresql://localhost:5432/css
     username: css

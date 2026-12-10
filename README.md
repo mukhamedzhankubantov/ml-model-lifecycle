@@ -23,6 +23,8 @@ Spring Boot integration for ML Model Lifecycle management using Clean Architectu
 - **ModelPolicy**: Clean Java rules engine managing status transitions.
     - **TransitionRule**: Prevents skipping directly from `DRAFT` to `PRODUCTION`.
     - **AccuracyStopRule**: Enforces minimum accuracy threshold (80%) before moving to `PRODUCTION`.
+    - **RejectionRule**: Only an `EVALUATED` model can be `REJECTED`, and `REJECTED` is final.
+- **QualityGate**: F1 and latency limits for `PRODUCTION`, checked only for values that were measured.
 
 ## Tasks Covered
 - `MLOPS-1`: Setup Spring Boot application structure
@@ -103,7 +105,7 @@ Unknown user and wrong password give the same 401. Send the token as `Authorizat
 ### Locked action
 
 `POST /api/v1/models/{id}/promote` with `{"accuracy": 0.91}`. The actor is `Authentication.getName()`; an `actor` or `role` field in the body is ignored.
-The URL rule and `@PreAuthorize` on `ModelPromotionService` name the same role (`ADMIN`). A model must be `EVALUATED` with accuracy of at least 0.80.
+The URL rule and `@PreAuthorize` on `ModelPromotionService` name the same role (`ADMIN`). A model must be `EVALUATED` with accuracy of at least 0.80 (and, since the freeze, pass the quality gate below).
 `POST /api/v1/models/{id}/evaluate` moves a `DRAFT` model to `EVALUATED` (both roles), so the page can reach a promotable model.
 
 ### Auth page
@@ -200,3 +202,27 @@ Green run of `verify`: https://github.com/mukhamedzhankubantov/ml-model-lifecycl
 ### Freeze
 
 `CHANGELOG.md` lists Rating 2. From now until the defense only bug fixes, the README, the diagram and the CHANGELOG change. No new endpoint, table, role or service.
+
+
+## After the freeze: product pages
+
+Added after the freeze above, on purpose, so it is listed here and in the CHANGELOG. One lab rule is stricter now: promote can also be refused for F1 or latency (the quality gate below). The page has tabs, not separate files, because the token lives only in memory.
+
+| Tab | Who | Backed by |
+| --- | --- | --- |
+| Models: pages of 10 to 100, search, status filter, sort, "Only mine", Export CSV, register, edit or delete a draft, details with history | USER, ADMIN | `GET/POST /api/v1/models`, `GET /api/v1/models/stats`, `PUT/DELETE /api/v1/models/{id}`, `GET /api/v1/models/{id}/events` |
+| Review queue: promote or reject evaluated models, each card shows which rule it fails | ADMIN | `POST .../promote`, `POST .../reject` |
+| Catalog: 432 public Hugging Face models, filters, compare up to 3, "Register in my registry" | USER, ADMIN | `GET /api/v1/catalog` |
+| Overview, Activity: counts, last 14 days, one feed of every step | USER, ADMIN | `GET /api/v1/overview`, `GET /api/v1/activity?limit=` |
+| Accounts: every account with its model and step counts | ADMIN (others get 403) | `GET /api/v1/users` |
+
+- **Paging**: `GET /api/v1/models?page=0&size=25&status=&q=&owner=&sort=` answers one page as a JSON array and says how many models match in the `X-Total-Count` header. `size` is 1 to 500 (default 500, so a caller that sends no parameters gets what it got before, at most 500 models); `page` starts at 0 and a page past the end is an empty array, not an error; `status` is one of the four statuses; `q` searches name, key, owner, algorithm, framework and description, and `%`, `_` and `\` in it are plain characters; `owner` is one account (case does not matter); `sort` is `NEWEST` (default), `UPDATED`, `WAITING` (the model that has waited longest first), `NAME` or `ACCURACY`, and ties are broken by the row id so no model is skipped or shown twice between pages. A `page` below 0 is read as 0 and a `size` outside 1 to 500 is cut to it; a `page`, `size`, `status` or `sort` that is not valid at all (not a number, not one of the values) is 400. `GET /api/v1/models/stats[?owner=]` returns the counts per status for the whole registry (or one account), which the cards above the list use. The page asks for one page at a time and for a newer answer only: when the answers come back in another order, the older one is dropped.
+- **Overview**: `GET /api/v1/overview?offsetMinutes=300` is counted by the server (status counts, average accuracy of the models in production, top frameworks and algorithms, best F1, production by accuracy, steps per day for the last 15 days). `offsetMinutes` is how far the viewer's clock is ahead of UTC, so a day ends at the viewer's midnight; it is cut to 14 hours either way.
+- **Demo data (dev only)**: `src/main/resources/db/demo.sql` adds 260 invented models with 610 steps from 9 invented owners (dev profile only; the prod profile loads the catalog and nothing else). It is made by `python scripts/generate_demo.py` (same seed, same file), can be loaded twice without duplicates, makes no account, and every model "in production" meets the rules above. Delete the rows with `DELETE FROM ml_model WHERE business_key LIKE 'DEMO-%'` (their history goes with them).
+- **Reject**: `POST /api/v1/models/{id}/reject` with `{"reason": "..."}` (ADMIN, reason required, at most 500 characters). Only an `EVALUATED` model can be rejected; the model keeps the reason and the history records it. A rejected model is final: register a new version.
+- **Edit and delete a draft**: `PUT /api/v1/models/{id}` replaces name, version, description, algorithm, framework and the four measured values (a field left out is cleared; the business key never changes) and answers 200 with the model; `DELETE /api/v1/models/{id}` answers 204 and takes the history with it. Both are for the owner or the admin (anyone else gets 403 `FORBIDDEN`) and only while the model is a `DRAFT` (otherwise 409 `POLICY_VIOLATION`), because what was decided about an evaluated, promoted or rejected model has to stay. An edit adds no step to the history. The page asks twice before it deletes.
+- **Production rules** (`GET /api/v1/policy` returns them): accuracy at least `app.policy.min-accuracy` (default 0.80); if F1 was measured, at least `app.policy.min-f1` (0.70); if latency was measured, at most `app.policy.max-latency-ms` (500). A value that was never measured is not held against the model. The gate runs before the registry is called, so a refused model publishes nothing and keeps its status. A refusal is 409 `POLICY_VIOLATION`.
+- **Metrics**: precision, recall, F1 (0 to 1) and latency in ms are optional on register and on evaluate; the database also checks the ranges.
+- **Catalog data**: `src/main/resources/db/catalog.sql` is a snapshot of public model metadata, loaded at startup, so the page works offline. Refresh it with `python scripts/fetch_catalog.py` (no key, no packages). Every model keeps its own license.
+- **CSV export** writes every model the filters match, not only the page on screen (it asks for pages of 500, up to 10,000 models). A cell that starts with `=`, `+`, `-` or `@` gets a leading apostrophe, so a model name cannot run as a spreadsheet formula.
+- **Tests and the dev database**: the integration tests drop and recreate `ml_model` and `model_event` in the dev database, so run them against a database you can lose.

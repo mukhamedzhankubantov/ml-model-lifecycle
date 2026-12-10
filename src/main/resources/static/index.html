@@ -13,144 +13,50 @@
 <body>
 
   <div id="view-home">
-    <header class="nav">
-      <div class="wrap nav-row">
-        <a class="brand" href="#top" aria-label="ML Model Lifecycle">
-          <img src="img/logo.svg" alt="" width="34" height="34">
-          <span>ML Model Lifecycle</span>
-        </a>
-        <nav class="nav-links" aria-label="Main">
-          <a href="#how">How it works</a>
-          <a href="#roles">Roles</a>
-          <a class="btn small" href="#signin">Sign in</a>
-        </nav>
+    <main class="auth">
+      <div class="auth-intro">
+        <img src="img/logo.svg" alt="" width="52" height="52">
+        <h1>ML Model Lifecycle</h1>
+        <p>Register, evaluate and promote machine-learning models. Only the admin sends a model to production.</p>
       </div>
-    </header>
 
-    <main id="top">
-      <section class="hero">
-        <div class="wrap hero-grid">
-          <div class="hero-copy">
-            <p class="eyebrow">Model registry</p>
-            <h1>Ship models with confidence.</h1>
-            <p class="lead">Register a model, evaluate it, and promote it to production. Only the admin can make the final call.</p>
-            <img class="hero-art" src="img/hero.svg" alt="A model moving from draft to evaluated to production" width="620" height="380">
-          </div>
-
-          <section class="card signin" id="signin" aria-labelledby="signin-h">
-            <div class="tabs" role="tablist" aria-label="Account">
-              <button type="button" class="tab active" role="tab" id="tab-login" data-tab="login" aria-selected="true">Sign in</button>
-              <button type="button" class="tab" role="tab" id="tab-register" data-tab="register" aria-selected="false">Create account</button>
-            </div>
-            <h2 id="signin-h" class="sr-only">Account</h2>
-            <form id="login-form" novalidate>
-              <label for="username">Username</label>
-              <input id="username" name="username" type="text" autocomplete="username" spellcheck="false">
-              <label for="password">Password</label>
-              <input id="password" name="password" type="password" autocomplete="current-password">
-              <button type="submit" class="btn block" id="login-btn">Sign in</button>
-            </form>
-
-            <form id="register-form" novalidate hidden>
-              <label for="reg-username">Username</label>
-              <input id="reg-username" name="username" type="text" autocomplete="username" spellcheck="false">
-              <p class="hint">3-32 letters, digits, dot, underscore or dash.</p>
-              <label for="reg-password">Password</label>
-              <input id="reg-password" name="password" type="password" autocomplete="new-password">
-              <p class="hint">8-72 characters. New accounts are always users.</p>
-              <button type="submit" class="btn block" id="register-btn">Create account</button>
-            </form>
-
-            <div id="login-alert" class="alert" role="alert" hidden></div>
-
-            <div class="demo">
-              <p class="demo-title">Demo accounts <span class="tag">dev only</span></p>
-              <button type="button" class="demo-row" data-fill="admin">
-                <img src="img/lead.svg" alt="" width="36" height="36">
-                <span class="demo-name"><strong>admin</strong> <span class="muted">admin-dev</span></span>
-                <span class="pill senior">ADMIN</span>
-              </button>
-            </div>
-
-            <button type="button" class="link" id="probe-btn">Try the API without signing in</button>
-          </section>
+      <section class="card signin" aria-labelledby="signin-h">
+        <div class="tabs" role="tablist" aria-label="Account">
+          <button type="button" class="tab active" role="tab" id="tab-login" data-tab="login" aria-selected="true">Sign in</button>
+          <button type="button" class="tab" role="tab" id="tab-register" data-tab="register" aria-selected="false">Create account</button>
         </div>
+        <h2 id="signin-h" class="sr-only">Account</h2>
+
+        <form id="login-form" novalidate>
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" spellcheck="false">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password">
+          <button type="submit" class="btn block" id="login-btn">Sign in</button>
+        </form>
+
+        <form id="register-form" novalidate hidden>
+          <label for="reg-username">Username</label>
+          <input id="reg-username" name="username" type="text" autocomplete="username" spellcheck="false">
+          <p class="hint">3-32 letters, digits, dot, underscore or dash.</p>
+          <label for="reg-password">Password</label>
+          <input id="reg-password" name="password" type="password" autocomplete="new-password">
+          <p class="hint">8-72 characters. New accounts are always users.</p>
+          <button type="submit" class="btn block" id="register-btn">Create account</button>
+        </form>
+
+        <div id="login-alert" class="alert" role="alert" hidden></div>
       </section>
 
-      <section class="section" id="how" aria-labelledby="how-h">
-        <div class="wrap">
-          <h2 id="how-h">How it works</h2>
-          <p class="section-sub">Every model follows the same three steps.</p>
-          <ol class="steps">
-            <li class="step">
-              <img src="img/draft.svg" alt="" width="96" height="96">
-              <h3>Draft</h3>
-              <p>Register a model under a unique key.</p>
-              <span class="badge draft">DRAFT</span>
-            </li>
-            <li class="step">
-              <img src="img/evaluated.svg" alt="" width="96" height="96">
-              <h3>Evaluate</h3>
-              <p>Check a draft before it goes any further.</p>
-              <span class="badge evaluated">EVALUATED</span>
-            </li>
-            <li class="step">
-              <img src="img/production.svg" alt="" width="96" height="96">
-              <h3>Promote</h3>
-              <p>The admin promotes models that reach 80% accuracy.</p>
-              <span class="badge production">PRODUCTION</span>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <section class="section alt" id="roles" aria-labelledby="roles-h">
-        <div class="wrap">
-          <h2 id="roles-h">Two roles</h2>
-          <p class="section-sub">Everyone who registers is a user. There is exactly one admin.</p>
-          <div class="roles">
-            <article class="role">
-              <img src="img/scientist.svg" alt="" width="84" height="84">
-              <div>
-                <h3>User <span class="pill junior">USER</span></h3>
-                <ul class="ticks">
-                  <li>Register models</li>
-                  <li>Evaluate drafts</li>
-                  <li>Read any model</li>
-                  <li class="off">Promote to production</li>
-                </ul>
-              </div>
-            </article>
-            <article class="role">
-              <img src="img/lead.svg" alt="" width="84" height="84">
-              <div>
-                <h3>Admin <span class="pill senior">ADMIN</span></h3>
-                <ul class="ticks">
-                  <li>Register models</li>
-                  <li>Evaluate drafts</li>
-                  <li>Read any model</li>
-                  <li>Promote to production</li>
-                </ul>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
+      <a class="api-link" href="swagger-ui.html">API reference</a>
     </main>
-
-    <footer class="foot">
-      <div class="wrap foot-row">
-        <span>ML Model Lifecycle</span>
-        <a href="swagger-ui.html">API reference</a>
-      </div>
-    </footer>
   </div>
 
   <div id="view-workspace" hidden>
     <header class="nav">
       <div class="wrap nav-row">
         <div class="brand">
-          <img src="img/logo.svg" alt="" width="34" height="34">
+          <img src="img/logo.svg" alt="" width="32" height="32">
           <span>ML Model Lifecycle</span>
         </div>
         <div class="user">
@@ -159,56 +65,390 @@
             <strong id="who-name"></strong>
             <span id="who-role" class="pill"></span>
           </div>
-          <span class="muted session" id="who-exp"></span>
           <button type="button" class="btn ghost small" id="logout-btn">Log out</button>
         </div>
+      </div>
+      <div class="wrap subnav" role="tablist" aria-label="Sections">
+        <button type="button" class="nav-tab active" role="tab" data-page="models" aria-selected="true">Models</button>
+        <button type="button" class="nav-tab" role="tab" data-page="review" id="nav-review" aria-selected="false" hidden>
+          Review queue <span class="count" id="review-count">0</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" data-page="catalog" aria-selected="false">Catalog</button>
+        <button type="button" class="nav-tab" role="tab" data-page="overview" aria-selected="false">Overview</button>
+        <button type="button" class="nav-tab" role="tab" data-page="activity" aria-selected="false">Activity</button>
+        <button type="button" class="nav-tab" role="tab" data-page="users" id="nav-users" aria-selected="false" hidden>Accounts</button>
       </div>
     </header>
 
     <main class="wrap workspace">
+      <div id="page-models">
       <div class="ws-head">
         <h1>Models</h1>
         <p class="muted" id="ws-hint"></p>
       </div>
 
-      <div class="ws-grid">
-        <aside class="card" aria-labelledby="new-h">
-          <h2 id="new-h">Register a model</h2>
-          <form id="create-form" novalidate>
-            <label for="key">Key</label>
-            <input id="key" name="key" type="text" spellcheck="false">
-            <label for="name">Name</label>
-            <input id="name" name="name" type="text" value="Churn model">
-            <button type="submit" class="btn block" id="create-btn">Register</button>
-          </form>
-        </aside>
+      <section class="stats" aria-label="Models by status">
+        <button type="button" class="stat" data-filter="ALL">
+          <span class="stat-n" id="stat-all">0</span>
+          <span class="stat-l">All models</span>
+        </button>
+        <button type="button" class="stat draft" data-filter="DRAFT">
+          <span class="stat-n" id="stat-draft">0</span>
+          <span class="stat-l">Draft</span>
+        </button>
+        <button type="button" class="stat evaluated" data-filter="EVALUATED">
+          <span class="stat-n" id="stat-evaluated">0</span>
+          <span class="stat-l">Evaluated</span>
+        </button>
+        <button type="button" class="stat production" data-filter="PRODUCTION">
+          <span class="stat-n" id="stat-production">0</span>
+          <span class="stat-l">In production</span>
+        </button>
+        <button type="button" class="stat rejected" data-filter="REJECTED">
+          <span class="stat-n" id="stat-rejected">0</span>
+          <span class="stat-l">Rejected</span>
+        </button>
+      </section>
 
-        <section class="card table-card" aria-labelledby="list-h">
-          <h2 id="list-h">Your models</h2>
-
-          <div id="models-empty" class="empty">
-            <img src="img/empty.svg" alt="" width="160" height="112">
-            <p><strong>No models yet</strong></p>
-            <p class="muted">Register your first model to get started.</p>
+      <section class="card table-card" id="models-card" aria-label="Model list">
+        <div class="toolbar">
+          <div class="field grow">
+            <label for="search" class="sr-only">Search models</label>
+            <input id="search" type="search" placeholder="Search models" title="Searches name, key, owner, algorithm, framework and description" autocomplete="off">
           </div>
+          <div class="field">
+            <label for="status-filter" class="sr-only">Status</label>
+            <select id="status-filter">
+              <option value="ALL">All statuses</option>
+              <option value="DRAFT">Draft</option>
+              <option value="EVALUATED">Evaluated</option>
+              <option value="PRODUCTION">In production</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sort" class="sr-only">Sort by</label>
+            <select id="sort">
+              <option value="NEWEST">Newest first</option>
+              <option value="UPDATED">Recently updated</option>
+              <option value="NAME">Name A–Z</option>
+              <option value="ACCURACY">Best accuracy</option>
+            </select>
+          </div>
+          <button type="button" class="btn ghost" id="mine-btn" aria-pressed="false">Only mine</button>
+          <button type="button" class="btn ghost small owner-chip" id="owner-chip" hidden></button>
+          <button type="button" class="btn ghost" id="export-btn">Export CSV</button>
+          <button type="button" class="btn ghost" id="refresh-btn">Refresh</button>
+          <button type="button" class="btn" id="new-btn">Register model</button>
+        </div>
 
-          <div class="table-wrap" id="models-table" hidden>
+        <div id="models-empty" class="empty" hidden>
+          <img src="img/empty.svg" alt="" width="160" height="112">
+          <p><strong>No models yet</strong></p>
+          <p class="muted">Register your first model to get started.</p>
+        </div>
+
+        <p id="models-nomatch" class="empty muted" hidden>No model matches your search.</p>
+
+        <div class="table-wrap" id="models-table" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col">Status</th>
+                <th scope="col">Accuracy</th>
+                <th scope="col" class="hide-sm">Algorithm</th>
+                <th scope="col" class="hide-sm">Owner</th>
+                <th scope="col" class="hide-sm">Updated</th>
+                <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="models-body"></tbody>
+          </table>
+        </div>
+
+        <div class="pager" id="pager" hidden>
+          <span class="muted" id="pager-info" aria-live="polite"></span>
+          <div class="pager-nav">
+            <label for="page-size" class="sr-only">Models per page</label>
+            <select id="page-size">
+              <option value="10">10 per page</option>
+              <option value="25">25 per page</option>
+              <option value="50">50 per page</option>
+              <option value="100">100 per page</option>
+            </select>
+            <span class="pager-pages" id="pager-pages">
+              <button type="button" class="btn ghost small" id="page-first" aria-label="First page">«</button>
+              <button type="button" class="btn ghost small" id="page-prev">Previous</button>
+              <span class="pager-now" id="page-now"></span>
+              <button type="button" class="btn ghost small" id="page-next">Next</button>
+              <button type="button" class="btn ghost small" id="page-last" aria-label="Last page">»</button>
+            </span>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <div id="page-review" hidden>
+        <div class="ws-head">
+          <h1>Review queue</h1>
+          <p class="muted" id="review-rule">Evaluated models waiting for a decision, longest wait first. A rejection needs a reason and is final.</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn ghost" id="review-refresh-btn">Refresh</button>
+        </div>
+        <div id="review-empty" class="card empty" hidden>
+          <img src="img/empty.svg" alt="" width="160" height="112">
+          <p><strong>Nothing is waiting for a decision</strong></p>
+          <p class="muted">Models appear here after someone evaluates them.</p>
+        </div>
+        <div id="review-list" class="review-list"></div>
+        <div class="pager" id="review-foot" hidden>
+          <span class="muted" id="review-shown" aria-live="polite"></span>
+          <button type="button" class="btn ghost small" id="review-more">Show more</button>
+        </div>
+      </div>
+
+      <div id="page-catalog" hidden>
+        <div class="ws-head">
+          <h1>Model catalog</h1>
+          <p class="muted">Real, public models from the Hugging Face Hub. Open one for the details, compare up to three, or register it in your own registry.</p>
+        </div>
+        <section class="card" aria-label="Catalog">
+          <div class="toolbar">
+            <div class="field grow">
+              <label for="cat-search" class="sr-only">Search the catalog</label>
+              <input id="cat-search" type="search" placeholder="Search by name, author or tag" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="cat-task" class="sr-only">Task</label>
+              <select id="cat-task"></select>
+            </div>
+            <div class="field">
+              <label for="cat-library" class="sr-only">Library</label>
+              <select id="cat-library"></select>
+            </div>
+            <div class="field">
+              <label for="cat-license" class="sr-only">License</label>
+              <select id="cat-license"></select>
+            </div>
+            <div class="field">
+              <label for="cat-sort" class="sr-only">Sort by</label>
+              <select id="cat-sort">
+                <option value="downloads">Most downloaded</option>
+                <option value="likes">Most liked</option>
+                <option value="recent">Recently updated</option>
+                <option value="largest">Largest first</option>
+                <option value="smallest">Smallest first</option>
+              </select>
+            </div>
+          </div>
+          <p class="muted cat-count" id="cat-count"></p>
+          <div id="cat-grid" class="cat-grid"></div>
+          <p id="cat-empty" class="empty muted" hidden>No catalog model matches your search.</p>
+          <div class="more"><button type="button" class="btn ghost" id="cat-more" hidden>Show more</button></div>
+          <p class="hint">Source: the public Hugging Face Hub API (a snapshot). Every model keeps its own license, check it before you use a model.</p>
+        </section>
+      </div>
+
+      <div id="page-overview" hidden>
+        <div class="ws-head">
+          <h1>Overview</h1>
+          <p class="muted">How the registry is doing.</p>
+        </div>
+        <section class="kpis" id="kpis" aria-label="Key numbers"></section>
+        <div class="panels">
+          <section class="card"><h2>Models by status</h2><div id="ov-status"></div></section>
+          <section class="card"><h2>Steps per day</h2><p class="hint">Registered, evaluated, promoted and rejected, last 14 days</p><div id="ov-days" class="cols"></div></section>
+          <section class="card"><h2>By framework</h2><div id="ov-framework"></div></section>
+          <section class="card"><h2>By algorithm</h2><div id="ov-algorithm"></div></section>
+          <section class="card"><h2>Best by F1</h2><div id="ov-f1"></div></section>
+          <section class="card"><h2>In production</h2><div id="ov-prod"></div></section>
+        </div>
+      </div>
+
+      <div id="page-activity" hidden>
+        <div class="ws-head">
+          <h1>Activity</h1>
+          <p class="muted">Everything that happened to the models, newest first.</p>
+        </div>
+        <section class="card" aria-label="Activity feed">
+          <div class="toolbar">
+            <div class="field">
+              <label for="act-type" class="sr-only">Step</label>
+              <select id="act-type">
+                <option value="">All steps</option>
+                <option value="REGISTERED">Registered</option>
+                <option value="EVALUATED">Evaluated</option>
+                <option value="PROMOTED">Promoted</option>
+                <option value="REJECTED">Rejected</option>
+              </select>
+            </div>
+            <button type="button" class="btn ghost" id="act-refresh-btn">Refresh</button>
+          </div>
+          <p id="act-note" class="muted" hidden>Only the latest 500 steps are loaded.</p>
+          <p id="act-empty" class="empty muted" hidden>Nothing here yet.</p>
+          <ol id="act-feed" class="feed"></ol>
+        </section>
+      </div>
+
+      <div id="page-users" hidden>
+        <div class="ws-head">
+          <h1>Accounts</h1>
+          <p class="muted">Who can sign in, how many models each account owns and how much it has done. Only the admin sees this page.</p>
+        </div>
+        <section class="card table-card" aria-label="Accounts">
+          <div class="toolbar">
+            <span class="muted grow" id="users-count"></span>
+            <button type="button" class="btn ghost" id="users-refresh-btn">Refresh</button>
+          </div>
+          <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Model</th><th>Status</th><th>Actions</th></tr>
+                <tr>
+                  <th scope="col">Account</th>
+                  <th scope="col">Role</th>
+                  <th scope="col" class="hide-sm">Joined</th>
+                  <th scope="col">Models</th>
+                  <th scope="col" class="hide-sm">Steps</th>
+                  <th scope="col">Last active</th>
+                </tr>
               </thead>
-              <tbody id="models-body"></tbody>
+              <tbody id="users-body"></tbody>
             </table>
           </div>
         </section>
-
-        <section class="card activity" aria-labelledby="act-h">
-          <h2 id="act-h">Activity</h2>
-          <p id="activity-empty" class="muted">Responses will appear here.</p>
-          <ol id="activity-list" class="activity-list" aria-live="polite"></ol>
-        </section>
       </div>
     </main>
+
+    <dialog id="create-dialog" aria-labelledby="create-h">
+      <form id="create-form" class="dlg" novalidate>
+        <div class="dlg-head">
+          <h2 id="create-h">Register a model</h2>
+          <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="key">Key</label>
+            <input id="key" name="key" type="text" spellcheck="false">
+          </div>
+          <div>
+            <label for="version">Version</label>
+            <input id="version" name="version" type="text" value="1.0.0" maxlength="20" spellcheck="false">
+          </div>
+        </div>
+
+        <label for="name">Name</label>
+        <input id="name" name="name" type="text" maxlength="120" placeholder="Churn model">
+
+        <div class="grid-2">
+          <div>
+            <label for="algorithm">Algorithm <span class="opt">optional</span></label>
+            <input id="algorithm" name="algorithm" type="text" maxlength="60" list="algorithm-list" placeholder="Gradient boosting">
+            <datalist id="algorithm-list">
+              <option value="Logistic regression"></option>
+              <option value="Linear regression"></option>
+              <option value="Random forest"></option>
+              <option value="Gradient boosting"></option>
+              <option value="Neural network"></option>
+              <option value="K-means"></option>
+              <option value="Transformer"></option>
+            </datalist>
+          </div>
+          <div>
+            <label for="framework">Framework <span class="opt">optional</span></label>
+            <input id="framework" name="framework" type="text" maxlength="60" list="framework-list" placeholder="XGBoost">
+            <datalist id="framework-list">
+              <option value="scikit-learn"></option>
+              <option value="XGBoost"></option>
+              <option value="LightGBM"></option>
+              <option value="PyTorch"></option>
+              <option value="TensorFlow"></option>
+              <option value="Keras"></option>
+              <option value="ONNX"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <fieldset class="metrics">
+          <legend>Measured values <span class="opt">optional</span></legend>
+          <div id="create-metrics"></div>
+        </fieldset>
+
+        <label for="description">Description <span class="opt">optional</span></label>
+        <textarea id="description" name="description" rows="3" maxlength="500" placeholder="What does the model predict, and on which data?"></textarea>
+
+        <div class="dlg-alert alert" role="alert" hidden></div>
+
+        <div class="dlg-foot">
+          <button type="button" class="btn ghost" data-close>Cancel</button>
+          <button type="submit" class="btn" id="create-btn">Register</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="detail-dialog" aria-labelledby="d-title">
+      <div class="dlg">
+        <div class="dlg-head">
+          <div>
+            <h2 id="d-title"></h2>
+            <span class="m-key" id="d-key"></span>
+          </div>
+          <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+        </div>
+
+        <ol class="stepper" id="d-stepper" aria-label="Lifecycle">
+          <li data-step="DRAFT">Draft</li>
+          <li data-step="EVALUATED">Evaluated</li>
+          <li data-step="PRODUCTION">In production</li>
+        </ol>
+
+        <p class="desc" id="d-desc"></p>
+        <dl class="facts" id="d-facts"></dl>
+
+        <div id="d-actions" class="d-actions"></div>
+        <div class="dlg-alert alert" role="alert" hidden></div>
+
+        <h3>History</h3>
+        <ol class="timeline" id="d-timeline"></ol>
+      </div>
+    </dialog>
+
+    <dialog id="catalog-dialog" aria-labelledby="cd-title">
+      <div class="dlg">
+        <div class="dlg-head">
+          <div>
+            <h2 id="cd-title"></h2>
+            <span class="m-key" id="cd-author"></span>
+          </div>
+          <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+        </div>
+        <p class="cd-task"><span class="task-pill" id="cd-task"></span></p>
+        <dl class="facts" id="cd-facts"></dl>
+        <h3>Tags</h3>
+        <div class="chips" id="cd-tags"></div>
+        <div class="d-actions" id="cd-actions"></div>
+      </div>
+    </dialog>
+
+    <dialog id="compare-dialog" class="wide" aria-labelledby="cmp-h">
+      <div class="dlg">
+        <div class="dlg-head">
+          <h2 id="cmp-h">Compare models</h2>
+          <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+        </div>
+        <div class="table-wrap"><table class="cmp" id="cmp-table"></table></div>
+      </div>
+    </dialog>
+
+    <div id="compare-bar" class="compare-bar" hidden>
+      <span id="compare-text"></span>
+      <button type="button" class="btn small" id="compare-open">Compare</button>
+      <button type="button" class="btn ghost small" id="compare-clear">Clear</button>
+    </div>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
   </div>
 
   <script src="app.js"></script>
