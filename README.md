@@ -194,7 +194,11 @@ GET http://localhost:8080/actuator/heapdump -> 404
 
 ### CI
 
-`.github/workflows/ci.yml` runs `mvn -B -ntp verify` on every push and pull request against `postgres:16` with Temurin 21. It has no deploy job.
+`.github/workflows/ci.yml` has two jobs.
+- `verify` runs on every push and pull request against `postgres:16` with Temurin 21: `mvn -B -ntp verify`, then `docker build` of the image (nothing is pushed), so a broken Dockerfile fails the build like a broken test.
+- `publish` is the CD step. It needs `verify` to be green and runs only for a push to `main`. It logs in to `ghcr.io` with the workflow's own `GITHUB_TOKEN` (`packages: write` on this job only, no secret to store), builds the image and pushes it twice: `ghcr.io/<owner>/ml-model-lifecycle:<commit sha>` and `:latest`. A green `main` therefore always leaves one runnable image, and the tag says which commit it is.
+
+There is no server to deploy to, so "deploy" stops at the registry. Running it is a `docker pull` and the `docker run` above, with the prod variables from the environment.
 The `dev` profile points at `localhost`, user `css`, password `css`; that password exists only on the runner.
 
 Green run of `verify`: https://github.com/mukhamedzhankubantov/ml-model-lifecycle/actions/runs/46844195697
@@ -202,6 +206,8 @@ Green run of `verify`: https://github.com/mukhamedzhankubantov/ml-model-lifecycl
 ### Freeze
 
 `CHANGELOG.md` lists Rating 2. From now until the defense only bug fixes, the README, the diagram and the CHANGELOG change. No new endpoint, table, role or service.
+
+The frozen state is commit `dc1b972`, the merge of pull request #5 (`lab6-integrations-docker-ci`). Pull request #6 came after the freeze, on purpose: it added the product pages, the quality gate, paging and the demo data, and the section "After the freeze" below lists every change. To show exactly what was frozen, check out `dc1b972`.
 
 
 ## After the freeze: product pages
@@ -226,3 +232,46 @@ Added after the freeze above, on purpose, so it is listed here and in the CHANGE
 - **Catalog data**: `src/main/resources/db/catalog.sql` is a snapshot of public model metadata, loaded at startup, so the page works offline. Refresh it with `python scripts/fetch_catalog.py` (no key, no packages). Every model keeps its own license.
 - **CSV export** writes every model the filters match, not only the page on screen (it asks for pages of 500, up to 10,000 models). A cell that starts with `=`, `+`, `-` or `@` gets a leading apostrophe, so a model name cannot run as a spreadsheet formula.
 - **Tests and the dev database**: the integration tests drop and recreate `ml_model` and `model_event` in the dev database, so run them against a database you can lose.
+
+## Architecture notes
+
+### Monolith, microservices, and what could become a service
+
+This product is one program with one database and one deploy: a **modular monolith**. The modules are packages, and the rule between them is one direction only: `handler` calls `service`, `service` calls `domain` and `persistence`, `domain` imports nothing from Spring. `client` is the only code that talks to another system, and it does so through `ModelRegistryPort`, which lives in `domain`.
+
+Why it is not microservices today: one team, one table set, and `promote` has to change a status, write a history row and publish in one step. Split in two, that step would need a second database, a message and a way to undo; nothing here pays for that yet.
+
+What could become a service later, and why it is cheap to cut:
+- **The model registry client.** It is already a port with one adapter and one timeout; it is the one place the product already calls out.
+- **Catalog.** Read-only snapshot of public models (`catalog_model`), no write path, no link to a model's life cycle.
+- **Activity and Overview.** They only read `ml_model` and `model_event`; a separate reporting service could read a copy.
+- **Accounts and login.** Login and the token live in `security`, the accounts in the `app_user` table; an identity service could issue the same JWT.
+
+What should stay together: the registry of models, their metrics, their history and the status rules, because one decision touches all of them.
+
+### API versioning and compatibility
+
+Every path starts with `/api/v1`, and the OpenAPI document says `v1`. Inside `v1` a change may add things and may not take them away: new optional request fields, new response fields, new endpoints. A client written for the first release still works, for example `GET /api/v1/models` without parameters still returns the models as an array (at most 500), and the paging parameters and the `X-Total-Count` header are extras. A change that removes a field, renames one, or makes an optional field required would be `/api/v2`.
+
+### Logs, metrics, traces
+
+- **Logs**: one line format with `correlationId=` on every line, ids and statuses only.
+- **Metrics**: the `RestClient.Builder` is the one Spring Boot observes, so the outbound call is timed in process. The endpoint is not public (`/actuator/metrics` is 404), so nobody reads them from outside.
+- **Traces**: not shipped. With one service, the correlation id plays that part: the same id is on the response, in the log lines of the request and in the header of the call to the registry. A trace backend becomes useful when there is a second service that logs the same id; then Micrometer Tracing with OpenTelemetry would replace the hand-made header.
+
+### One production failure: the registry does not answer on promote
+
+- **What the admin sees**: Promote answers **503** `DOWNSTREAM`, `downstream unavailable`, with a `correlationId`. The model is still `EVALUATED`.
+- **What the log shows**: `downstream unavailable: downstream timeout or unreachable` with the same `correlationId=` (a 5xx or 429 reads `downstream 503`). The same id went to the registry in `X-Correlation-Id`, so its own log can be searched with it.
+- **Why nothing is half done**: the publish happens before the status is written, inside one transaction. If the call fails, the exception leaves the transaction, so there is no `PRODUCTION` row and no `PROMOTED` history step.
+- **What to do**: nothing special. Promote again when the registry is back; a model that is already `PRODUCTION` is returned as it is and the registry is not called a second time. The call is never retried by the service, so an outage cannot turn into a burst of requests.
+- **Locked by tests**: `HttpModelRegistryClientTest`, `ModelPromotionServiceTest` (row stays `EVALUATED`, a retry after a timeout promotes) and `ModelControllerTest` (503 body).
+
+### One trade-off: publish first, write second
+
+`promote` calls the registry first and writes `PRODUCTION` second, both inside `@Transactional` in `ModelPromotionService`.
+
+- **What it buys**: consistency in the direction that matters. A model is never `PRODUCTION` here unless the registry accepted it, and a failed quality gate publishes nothing because the gate runs before the call.
+- **What it costs, availability**: while the registry is down nobody can promote anything. The product chose to refuse rather than to promise something it cannot keep.
+- **What it costs, a small gap**: an HTTP call cannot be rolled back with a database transaction. If the registry accepts and the status update then fails (for example the row changed in between, which the service reports as 409 `POLICY_VIOLATION`), the registry has the model and this database still says `EVALUATED`. Promoting again repeats the publish, so the registry has to accept a repeat for the same id.
+- **The other design**: write `PRODUCTION` first and publish afterwards from an outbox that is retried. That keeps promote available when the registry is down, but the screen would say `PRODUCTION` while the registry does not have the model yet. For this product that is the worse lie.
