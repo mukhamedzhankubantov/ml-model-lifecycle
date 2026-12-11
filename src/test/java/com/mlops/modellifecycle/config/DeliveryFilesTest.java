@@ -42,6 +42,22 @@ class DeliveryFilesTest {
     }
 
     @Test
+    void ciBuildsTheImageAndPublishesItOnlyFromMainAfterVerify() throws IOException {
+        String ci = Files.readString(Path.of(".github/workflows/ci.yml"));
+        int publish = ci.indexOf("  publish:");
+
+        assertTrue(ci.contains("on: [push, pull_request]"));
+        assertTrue(ci.contains("docker build"), "verify builds the image");
+        assertTrue(publish > 0, "there is a publish job");
+        String job = ci.substring(publish);
+        assertTrue(job.contains("needs: verify"), "no publish without a green verify");
+        assertTrue(job.contains("github.ref == 'refs/heads/main'"), "only main is published");
+        assertTrue(job.contains("secrets.GITHUB_TOKEN"), "the workflow token, not a stored secret");
+        assertTrue(ci.indexOf("packages: write") > publish, "write access to packages only on the publish job");
+        assertFalse(ci.contains("ghp_") || ci.contains("gho_"), "no token in the file");
+    }
+
+    @Test
     void dockerignoreKeepsBuildOutputAndEnvFilesOut() throws IOException {
         String ignore = Files.readString(Path.of(".dockerignore"));
 

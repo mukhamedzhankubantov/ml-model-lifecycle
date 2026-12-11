@@ -28,3 +28,8 @@
 - Overview: GET /api/v1/overview is counted by the server (the page no longer needs the whole registry); the Models tab has a pager (10 to 100 per page), a sort select, a debounced server-side search, and the review queue and Export CSV page through the server
 - Demo data: db/demo.sql (dev profile only), 260 invented models with their steps, made by scripts/generate_demo.py; catalog snapshot grown to 432 models (24 per task)
 - Index: ml_model(status)
+
+
+## Midterm 2: documents and delivery
+- README: architecture notes (modular monolith and what could become a service, API versioning, logs/metrics/traces, one production failure, one trade-off); the freeze section names the frozen commit
+- CI: verify also builds the Docker image; new publish job (needs verify, main only) pushes the image to ghcr.io with the workflow token
