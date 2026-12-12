@@ -1,0 +1,21 @@
+# Laptop profile: PostgreSQL on localhost, the classroom user css / css.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/css
+    username: css
+    password: css
+
+app:
+  downstream:
+    base-url: http://localhost:9090
+    timeout: 2s
+  jwt:
+    secret: dev-only-secret-change-me-0123456789abcdef
+  # Two dev users. Dev only: the server has its own passwords in the host dashboard.
+  users:
+    scientist:
+      username: scientist
+      password: scientist-dev
+    lead:
+      username: lead
+      password: lead-dev

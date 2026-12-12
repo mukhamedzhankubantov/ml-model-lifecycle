@@ -1,0 +1,20 @@
+# Server profile: every value comes from the host's environment. Nothing is defaulted, so a missing variable stops the boot.
+spring:
+  datasource:
+    url: ${CSS_DB_URL}
+    username: ${CSS_DB_USER}
+    password: ${CSS_DB_PASSWORD}
+
+app:
+  downstream:
+    base-url: ${APP_DOWNSTREAM_BASEURL}
+    timeout: 5s
+  jwt:
+    secret: ${CSS_JWT_SECRET}
+  users:
+    scientist:
+      username: scientist
+      password: ${CSS_SCIENTIST_PASSWORD}
+    lead:
+      username: lead
+      password: ${CSS_LEAD_PASSWORD}
