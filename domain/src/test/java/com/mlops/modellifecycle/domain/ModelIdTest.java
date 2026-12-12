@@ -28,7 +28,7 @@ class ModelIdTest {
     @Test
     void ofParsesUuid() {
         UUID uuid = UUID.randomUUID();
-        assertEquals(uuid, ModelId.of(uuid.toString()).getValue());
+        assertEquals(uuid, ModelId.of(uuid.toString()).value());
     }
 
     @Test

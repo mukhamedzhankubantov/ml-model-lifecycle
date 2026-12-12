@@ -19,7 +19,7 @@ class ModelKeyTest {
 
     @Test
     void trimsWhitespace() {
-        assertEquals("ML-17", new ModelKey("  ML-17  ").getValue());
+        assertEquals("ML-17", new ModelKey("  ML-17  ").value());
     }
 
     @Test
