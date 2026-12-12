@@ -1,5 +1,7 @@
-target
+**/target
 .git
+.github
 .idea
 .env
 *.md
+scripts

@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Browser tool output ###
+.playwright-mcp/
