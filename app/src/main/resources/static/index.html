@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>ML Model Lifecycle</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <img src="img/logo.svg" alt="" width="40" height="40">
+      <div>
+        <h1>ML Model Lifecycle</h1>
+        <p class="muted">We build a model registry. People track a model: DRAFT, EVALUATED, PRODUCTION.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+    <section class="card" aria-labelledby="roles-h">
+      <h2 id="roles-h">Two roles</h2>
+      <div class="roles">
+        <div class="role">
+          <img src="img/scientist.svg" alt="" width="44" height="44">
+          <div>
+            <strong>Scientist</strong> <span class="pill junior">junior</span>
+            <p class="muted">Registers, reads and evaluates models. Cannot promote: that is 403.</p>
+          </div>
+        </div>
+        <div class="role">
+          <img src="img/lead.svg" alt="" width="44" height="44">
+          <div>
+            <strong>Lead</strong> <span class="pill senior">senior</span>
+            <p class="muted">Everything the scientist does, plus the locked action: promote to PRODUCTION.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3>Dev users <span class="tag">dev only</span></h3>
+      <table class="devusers">
+        <thead><tr><th>Username</th><th>Password</th><th>Role</th><th></th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>scientist</code></td><td><code>scientist-dev</code></td><td>junior</td>
+            <td><button type="button" class="btn ghost small fill" data-user="scientist" data-pass="scientist-dev">Fill</button></td>
+          </tr>
+          <tr>
+            <td><code>lead</code></td><td><code>lead-dev</code></td><td>senior</td>
+            <td><button type="button" class="btn ghost small fill" data-user="lead" data-pass="lead-dev">Fill</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted small">These passwords work on a laptop (profile dev). The public server has its own passwords.</p>
+    </section>
+
+    <section class="card" aria-labelledby="session-h">
+      <h2 id="session-h">Session</h2>
+
+      <form id="login-form" novalidate>
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" spellcheck="false">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password">
+        <button type="submit" class="btn block" id="login-btn">Sign in</button>
+      </form>
+      <div id="login-alert" class="alert err" role="alert" hidden></div>
+
+      <div id="signed-in" hidden>
+        <dl class="facts">
+          <dt>User</dt><dd id="who-name"></dd>
+          <dt>Role</dt><dd id="who-role"></dd>
+          <dt>Token lives</dt><dd id="who-expires"></dd>
+        </dl>
+        <button type="button" class="btn ghost block" id="logout-btn">Log out</button>
+      </div>
+      <p class="muted small" id="session-note">Signed out. The token is kept in a JavaScript variable only.</p>
+    </section>
+
+    <section class="card wide" aria-labelledby="calls-h">
+      <h2 id="calls-h">Calls</h2>
+      <p class="muted small">Every call sends <code>X-Correlation-Id</code> and, when you are signed in, <code>Authorization: Bearer</code>.
+        After logout the same buttons answer 401.</p>
+
+      <div class="calls">
+        <form id="create-form" class="call" novalidate>
+          <h3>Create <span class="tag">scientist and lead</span></h3>
+          <label for="business-key">Business key</label>
+          <input id="business-key" type="text" value="ML-17" spellcheck="false">
+          <label for="model-name">Name</label>
+          <input id="model-name" type="text" value="Churn model">
+          <button type="submit" class="btn block">POST /api/v1/models</button>
+        </form>
+
+        <div class="call">
+          <h3>Read and evaluate <span class="tag">scientist and lead</span></h3>
+          <label for="model-id">Model id (UUID)</label>
+          <input id="model-id" type="text" spellcheck="false" placeholder="filled after Create">
+          <button type="button" class="btn block" id="read-btn">GET /api/v1/models/{id}</button>
+          <label for="accuracy">Measured accuracy (0 to 1)</label>
+          <input id="accuracy" type="text" inputmode="decimal" value="0.91">
+          <button type="button" class="btn block" id="evaluate-btn">POST .../{id}/evaluate</button>
+        </div>
+
+        <div class="call locked">
+          <h3>Locked action <span class="tag lock">lead only</span></h3>
+          <p class="muted small">EVALUATED to PRODUCTION. The scientist gets 403 and the row stays.
+            The lead sees the new status.</p>
+          <button type="button" class="btn block danger" id="promote-btn">POST .../{id}/promote</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card wide" aria-labelledby="result-h" aria-live="polite">
+      <h2 id="result-h">Last answer</h2>
+      <div id="result" class="result muted">Nothing yet. Sign in and press a button.</div>
+    </section>
+  </main>
+
+  <footer class="wrap foot muted small">
+    <a href="swagger-ui.html">API reference</a> ·
+    <a href="actuator/health">Health</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
